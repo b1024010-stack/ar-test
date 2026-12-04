@@ -202,6 +202,7 @@
     "mk.editchara": L("選んだキャラを直す", "Edit this character", "修改這個角色", "修改这个角色", "고른 캐릭터 고치기"),
     "mk.delchara": L("選んだキャラを消す", "Delete this character", "刪除這個角色", "删除这个角色", "고른 캐릭터 지우기"),
     "mk.norider": L("なし", "None", "無", "无", "없음"),
+    "rl.walkers": L("🧑 作ったキャラも地面を歩かせる", "🧑 Let my characters walk around", "🧑 讓我做的角色也在地上走", "🧑 让我做的角色也在地上走", "🧑 만든 캐릭터도 땅 위를 걷게 하기"),
     // ---- 作る・走らせる（ここまで） ----
     "tab.run":     L("走らせる", "Run", "奔跑", "奔跑", "달리기"),
     "tab.maker":  L("作る", "Create", "製作", "制作", "만들기"),

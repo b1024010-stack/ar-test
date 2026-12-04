@@ -94,6 +94,8 @@
     .pl label:has(input:checked) { background: rgba(123,224,160,.18); }
     .pl input { flex: none; width: 24px; height: 24px; accent-color: #7be0a0; }
     .pl .btn:disabled { opacity: .4; }
+    .walkOpt { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; padding: 8px 14px; border-radius: 999px; background: rgba(255,255,255,.1); font-size: 14px; font-weight: bold; cursor: pointer; }
+    .walkOpt input { width: 20px; height: 20px; accent-color: #e8c15a; }
     /* 許可しなかったときの案内 */
     #phSteps { margin: 0 0 12px; padding-left: 1.4em; font-size: 14px; line-height: 1.6; text-align: left; }
     #phSteps li { margin: 6px 0; }
@@ -209,6 +211,7 @@
       <button data-run="robot" data-i18n="rl.mode.robot">🤖 変形ロボ</button>
       <button data-run="gogo">💥 GOGO!</button>
     </div>
+    <label class="walkOpt" id="walkOpt" hidden><input type="checkbox" id="walkChk" checked> <span data-i18n="rl.walkers">🧑 作ったキャラも地面を歩かせる</span></label>
     <div class="train" id="trainName">🚋 …</div>
     <div class="picks" id="picks" hidden></div>
     <div class="gogoSet" id="gogoSet" hidden>
@@ -562,6 +565,72 @@ async function addRider(tram) {
       for (const mt of (Array.isArray(o.material) ? o.material : [o.material])) if (mt && mt.name === 'H500_Glass') { mt.transparent = true; mt.opacity = 0.3; mt.depthWrite = false; mt.needsUpdate = true; }
     });
   } catch (e) { console.warn('キャラを乗せられませんでした', e); }
+}
+
+/* ---------- 作ったキャラが、地面を歩く ----------
+   「キャラを作る」で作ったキャラ（最大4人）が、線路と同じ地面の上を歩く。
+   線路の中は歩かせない：線路の中心から 2.3m 以上はなれた、見ている人の側（歩道の方）を、線路と同じ向きに行ったり来たりする。
+   ときどき立ち止まって、こちらを向く。床・机モードでは、置いた電車のまわりを小さく歩く */
+const walkGroup = new THREE.Group(); anchor.add(walkGroup);
+const walkers = [];
+let walkOn = store.get('jatchu_walk') !== '0';
+$('walkChk').checked = walkOn;
+$('walkChk').onchange = () => { walkOn = $('walkChk').checked; store.set('jatchu_walk', walkOn ? '1' : '0'); };
+async function setupWalkers() {
+  if (!window.DesignStore || !window.modelsReady) return;
+  const list = DesignStore.mine().slice(0, 4);
+  if (!list.length) return;
+  $('walkOpt').hidden = false;
+  try {
+    const MODELS = await window.modelsReady;
+    for (const [i, rec] of list.entries()) {
+      const model = MODELS[rec.baseModel]; if (!model) continue;
+      await model.ensure(rec.state);
+      const r = model.build(rec.state);
+      const box = new THREE.Box3().setFromObject(r), h = Math.max(0.01, box.max.y - box.min.y);
+      const pet = model.kind === 'pet', sc = (pet ? 0.5 : 1.55) / h;
+      r.scale.setScalar(sc); r.position.y = -box.min.y * sc;
+      r.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+      const bob = new THREE.Group(); bob.add(r);
+      const g = new THREE.Group(); g.add(bob); walkGroup.add(g);
+      walkers.push({ g, bob, pet, h: pet ? 0.5 : 1.55, x: (Math.random() - 0.5) * 12, dir: Math.random() < 0.5 ? -1 : 1,
+        speed: pet ? 1.1 + Math.random() * 0.3 : 0.7 + Math.random() * 0.3, pause: Math.random() * 2, phase: Math.random() * 6,
+        lane: i * 0.7, yaw: 0 });
+    }
+    if (walkers.length && window.jatchuCount) jatchuCount('キャラ → 歩かせた ' + walkers.length);
+  } catch (e) { console.warn('キャラを歩かせられませんでした', e); }
+}
+setupWalkers();
+const _camL = new THREE.Vector3();
+function updateWalkers(now, dt) {
+  walkGroup.visible = walkOn && walkers.length > 0 && runMode !== 'gogo';
+  if (!walkGroup.visible || !anchor.visible) return;
+  anchor.updateMatrixWorld(true);
+  _camL.copy(camera.position); anchor.worldToLocal(_camL);              // 線路の向きで見た、カメラ（見ている人）の場所
+  const side = Math.sign(_camL.z) || 1, dist = Math.abs(_camL.z);
+  // 歩く道：線路の中心から 2.3 以上はなれた、見ている人の側
+  const lane0 = flat ? Math.max(2.5, Math.min(6, dist * 0.4)) : Math.max(2.3, dist - 1.5);
+  const [x0, x1] = W.side ? [-9, 9] : [STOP_AT - 6, STOP_AT + 12];
+  for (const w of walkers) {
+    const walking = w.pause <= 0;
+    if (walking) {
+      w.x += w.dir * w.speed * dt;
+      if (w.x > x1) { w.x = x1; w.dir = -1; } else if (w.x < x0) { w.x = x0; w.dir = 1; }
+      if (Math.random() < dt * 0.07) w.pause = 1 + Math.random() * 2.5;   // ときどき立ち止まる
+      w.phase += dt * w.speed * (w.pet ? 9 : 6);
+    } else w.pause -= dt;
+    const z = side * (lane0 + w.lane);
+    w.g.position.set(w.x, 0, z);
+    // 歩くときは進む方、止まったときはこちら（カメラ）を向く（キャラは +Z が前）
+    const want = walking ? (w.dir > 0 ? Math.PI / 2 : -Math.PI / 2) : Math.atan2(_camL.x - w.x, _camL.z - z);
+    w.yaw += Math.atan2(Math.sin(want - w.yaw), Math.cos(want - w.yaw)) * Math.min(1, dt * 6);
+    w.g.rotation.y = w.yaw;
+    // ぴょこぴょこ歩く（上下にはねて、左右にゆれる）
+    const k = walking ? 1 : 0;
+    w.bob.position.y = k * Math.abs(Math.sin(w.phase)) * w.h * 0.04;
+    w.bob.rotation.z = k * Math.sin(w.phase) * 0.07;
+    w.bob.rotation.x = k * 0.04;
+  }
 }
 
 function onModel(gltf) {
@@ -1247,7 +1316,7 @@ function loop(now) {
   $('dragHint').hidden = !(anchor.visible && manual == null && !hintDone && now - hintT0 < 9000);
   updateView();
   const fdt = Math.min(0.1, (now - (loop.last || now)) / 1000); loop.last = now;
-  updateGogo(now, fdt); updateRobot(now, fdt);
+  updateGogo(now, fdt); updateRobot(now, fdt); updateWalkers(now, fdt);
   renderer.render(scene, camera);
 
   const st = $('status');
