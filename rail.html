@@ -234,6 +234,9 @@
 
 <script src="lang.js"></script>
 <script src="designs.js"></script>
+<script src="js/store.js"></script>          <!-- 作ったキャラ（電車に乗せる） -->
+<script src="js/avatar-style.js"></script>
+<script src="js/models.js"></script>
 <script src="shapes.js?v=3"></script>
 <script type="module">
 import * as THREE from 'three';
@@ -536,6 +539,31 @@ let tramModel = null;
 showRunMode(); loadPhoto(gogoPhoto).then(() => { showShapeUI(); buildShape(); });
 let trainReady = false;
 new GLTFLoader().load('tram-hanamomen.glb?v=2', onModel);
+/* ---------- 乗せるキャラ（「キャラを作る」で作ったキャラが、電車の運転席に乗る） ---------- */
+async function addRider(tram) {
+  const rid = design && design.state && design.state.S && design.state.S.rider;
+  if (!rid || !window.DesignStore || !window.modelsReady) return;
+  const rec = DesignStore.get(rid); if (!rec) return;
+  try {
+    const MODELS = await window.modelsReady, model = MODELS[rec.baseModel]; if (!model) return;
+    await model.ensure(rec.state);
+    const r = model.build(rec.state);
+    const box = new THREE.Box3().setFromObject(r), h = Math.max(0.01, box.max.y - box.min.y);
+    const pet = model.kind === 'pet';
+    const s = (pet ? 0.75 : 1.55) / h;                 // 人は 1.55m、犬・猫は 0.75m くらいの大きさにする
+    r.scale.setScalar(s);
+    r.position.set(-5.35, (pet ? 1.35 : 0.95) - box.min.y * s, 0);   // 前の運転席（-X が前）の床・台の上
+    r.rotation.y = -Math.PI / 2;                       // 進む方（前）を向く
+    r.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+    tram.add(r);
+    // 窓ガラスを少しすき通らせて、中のキャラが見えるようにする
+    tram.traverse((o) => {
+      if (!o.isMesh) return;
+      for (const mt of (Array.isArray(o.material) ? o.material : [o.material])) if (mt && mt.name === 'H500_Glass') { mt.transparent = true; mt.opacity = 0.3; mt.depthWrite = false; mt.needsUpdate = true; }
+    });
+  } catch (e) { console.warn('キャラを乗せられませんでした', e); }
+}
+
 function onModel(gltf) {
   const m = gltf.scene;
   m.traverse((o) => { if (o.isMesh) o.castShadow = true; });
@@ -554,6 +582,7 @@ function onModel(gltf) {
     else createImageBitmap(design.texture).then(withMark).catch((e) => console.warn(e));
   } else if (wraps[0] && wraps[0].map && wraps[0].map.image) withMark(wraps[0].map.image);
   tramModel = m; m.visible = runMode === 'tram';
+  addRider(m);
   train.add(m);                     // モデルは実物大 [m]・X が車体の長さ・Y が上
   trainReady = true;
   if (sourceReady) enableStart();

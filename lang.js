@@ -196,6 +196,12 @@
     "dg.m": L("ARを止めました。<br>すぐに歩道まで下がってください。", "AR has been stopped.<br>Please move back to the sidewalk now.", "已停止AR。<br>請立刻退回人行道。", "已停止AR。<br>请立刻退回人行道。", "AR을 멈췄습니다.<br>바로 인도로 물러나 주세요."),
     "rl.armark": L("AR合成画像・実際の電車ではありません", "AR composite ・ Not a real tram", "AR合成影像・不是真正的電車", "AR合成图像・不是真正的电车", "AR 합성 이미지・실제 전차가 아닙니다"),
     "my.cardnote": L("合成したイメージ画像です（実在の電車ではありません）", "Composite image (not a real tram)", "合成的示意圖（不是真正的電車）", "合成的示意图（不是真正的电车）", "합성한 이미지입니다 (실제 전차가 아닙니다)"),
+    "mk.h6": L("⑥ 乗せるキャラ", "⑥ Rider", "⑥ 乘客角色", "⑥ 乘客角色", "⑥ 태울 캐릭터"),
+    "mk.h6s": L("作ったキャラが電車に乗って、いっしょに走るよ", "Your character rides along on your tram", "你做的角色會坐上電車一起跑喔", "你做的角色会坐上电车一起跑哦", "만든 캐릭터가 전차에 타고 같이 달려"),
+    "mk.newchara": L("🧑 キャラを作る", "🧑 Make a character", "🧑 製作角色", "🧑 制作角色", "🧑 캐릭터 만들기"),
+    "mk.editchara": L("選んだキャラを直す", "Edit this character", "修改這個角色", "修改这个角色", "고른 캐릭터 고치기"),
+    "mk.delchara": L("選んだキャラを消す", "Delete this character", "刪除這個角色", "删除这个角色", "고른 캐릭터 지우기"),
+    "mk.norider": L("なし", "None", "無", "无", "없음"),
     // ---- 作る・走らせる（ここまで） ----
     "tab.run":     L("走らせる", "Run", "奔跑", "奔跑", "달리기"),
     "tab.maker":  L("作る", "Create", "製作", "制作", "만들기"),

@@ -71,7 +71,7 @@
     async list() {
       const all = (await tx("readonly", (st) => st.getAll())) || [];
       return all.sort((a, b) => b.updated - a.updated)
-        .map(({ id, name, created, updated, thumb }) => ({ id, name, created, updated, thumb }));
+        .map(({ id, name, created, updated, thumb, state }) => ({ id, name, created, updated, thumb, rider: (state && state.S && state.S.rider) || null }));
     },
     get: (id) => tx("readonly", (st) => st.get(id)),
     put: (rec) => tx("readwrite", (st) => st.put(rec)),

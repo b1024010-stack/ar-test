@@ -130,6 +130,7 @@
 
 <script src="lang.js"></script>
 <script src="designs.js"></script>
+<script src="js/store.js"></script>   <!-- 作ったキャラ（窓に乗っている絵を出す） -->
 <script>
 /* =========================================================
    じぶんの電車：このスマホに保存した電車が流れてくる。スワイプで速さを変え、タップで「なおす・走らせる・けす」
@@ -148,6 +149,13 @@ function slotTram(i){
 }
 // ---- 電車をかく（車体の横の絵 ＋ 窓・屋根・車輪） ----
 function rr(g, x, y, w, h, r){ g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+// 乗せたキャラの絵（キャラを作る画面で保存した小さい絵）
+const riderImgs = {};
+function riderImage(t){
+  const id = t && t.rider; if (!id || !window.DesignStore) return null;
+  if (!(id in riderImgs)){ const d = DesignStore.get(id); riderImgs[id] = null; if (d && d.thumbnail){ const im = new Image(); im.src = d.thumbnail; riderImgs[id] = im; } }
+  return riderImgs[id];
+}
 function drawTram(g, t, x, base, w, wireY){
   const h = w * 0.212, y = base - h - w * 0.045;
   // パンタグラフ
@@ -163,6 +171,15 @@ function drawTram(g, t, x, base, w, wireY){
   g.fillStyle = "rgba(24,36,56,.92)";
   const wy = y + h * 0.12, wh = h * 0.3, ww = w * 0.072, gap = w * 0.03;
   for (let i = 0; i < 4; i++){ rr(g, x + w * 0.045 + i * (ww + gap), wy, ww, wh, h * 0.04); g.fill(); rr(g, x + w * 0.955 - ww - i * (ww + gap), wy, ww, wh, h * 0.04); g.fill(); }
+  // 乗せたキャラ：いちばん前（左）の窓に出す
+  const ri = riderImage(t);
+  if (ri && ri.complete && ri.naturalWidth){
+    g.save(); rr(g, x + w * 0.045, wy, ww, wh, h * 0.04); g.clip();
+    const k = Math.max(ww / ri.naturalWidth, wh / ri.naturalHeight) * 1.15, iw = ri.naturalWidth * k, ih = ri.naturalHeight * k;
+    g.globalAlpha = 0.95; g.drawImage(ri, x + w * 0.045 + (ww - iw) / 2, wy + wh * 0.05, iw, ih);
+    g.fillStyle = "rgba(24,36,56,.25)"; g.fillRect(x + w * 0.045, wy, ww, wh); g.restore();
+    g.fillStyle = "rgba(24,36,56,.92)";
+  }
   g.strokeStyle = "rgba(40,50,70,.35)"; g.lineWidth = Math.max(1, w * 0.002);   // 扉（線だけ。デザインの文字をかくさない）
   g.strokeRect(x + w * 0.47, y + h * 0.1, w * 0.06, h * 0.82); g.beginPath(); g.moveTo(x + w * 0.5, y + h * 0.1); g.lineTo(x + w * 0.5, y + h * 0.92); g.stroke();
   g.restore();
@@ -323,7 +340,8 @@ async function cardImage(t){
   x.strokeStyle = "#3b4d6b"; x.lineWidth = 3; x.beginPath(); x.moveTo(0, wireY); x.lineTo(W, wireY); x.stroke();
   x.fillStyle = "#9aa6b8"; x.fillRect(0, base, W, 6); x.fillStyle = "#2a3346"; x.fillRect(0, base + 6, W, H - base - 6);
   // 電車
-  drawTram(x, { im: side }, 100, base, W - 200, wireY);
+  const ri = riderImage(t); if (ri) { try { await ri.decode(); } catch (e) {} }   // 乗せたキャラの絵を読みこんでから
+  drawTram(x, { im: side, rider: t.rider }, 100, base, W - 200, wireY);
   // ロゴと名前
   const logo = document.querySelector(".wm img");
   if (logo && logo.complete && logo.naturalWidth) x.drawImage(logo, 70, 60, 64, 64);
@@ -370,7 +388,7 @@ $("sheet").onclick = e => { if (e.target === $("sheet")) close(); };
 async function load(){
   let list = [];
   try { list = await JatchuDB.list(); } catch (e) { console.warn(e); }
-  TRAMS = list.map(d => ({ id: d.id, name: d.name, img: d.thumb, updated: d.updated }));
+  TRAMS = list.map(d => ({ id: d.id, name: d.name, img: d.thumb, updated: d.updated, rider: d.rider }));
   $("empty").hidden = TRAMS.length > 0;
   if (!TRAMS.length) TRAMS = EXAMPLES.map(x => ({ ...x, example: true }));
   for (const t of TRAMS){ t.im = new Image(); t.im.src = t.img; }

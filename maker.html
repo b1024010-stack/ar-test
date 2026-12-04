@@ -57,6 +57,12 @@
     input[type=text] { width:100%; font-size:16px; padding:10px 12px; border:1px solid var(--line); border-radius:8px; }
     .file { display:inline-block; padding:12px 18px; border:1px dashed #8a97a6; border-radius:8px; cursor:pointer; font-size:14px; }
     .file input { display:none; }
+    .riders { display:flex; gap:8px; overflow-x:auto; padding:2px 2px 6px; }
+    .rider { flex:none; width:84px; padding:4px; border:2px solid var(--line); border-radius:10px; background:#fff; cursor:pointer; font:inherit; font-size:11px; color:var(--ink); text-align:center; }
+    .rider img { display:block; width:72px; height:72px; object-fit:cover; border-radius:6px; margin:0 auto 3px; background:#eef1f5; }
+    .rider .none { display:grid; place-items:center; width:72px; height:72px; margin:0 auto 3px; border-radius:6px; background:#eef1f5; font-size:12px; }
+    .rider span { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .rider.on { border-color:var(--ink); box-shadow:0 0 0 2px var(--amber); }
     .linkbtn { background:none; border:none; color:#c0392b; font-size:13px; cursor:pointer; text-decoration:underline; }
 
     .preview { margin-top:4px; }
@@ -188,7 +194,7 @@
     <p class="hint" data-i18n="mk.photonote">写真は端末の中だけで使い、送信しません。</p>
   </div>
 
-  <div class="sec" style="border-bottom:none">
+  <div class="sec">
     <h2><span data-i18n="mk.h5">⑤ 絵・ステッカー</span><small data-i18n="mk.h5s">指で絵をかいたり、ステッカーを貼ったりしよう</small></h2>
     <div class="tools" id="tools">
       <button class="tool on" data-m="pen" data-i18n="mk.pen">✏️ ペン</button>
@@ -223,6 +229,15 @@
     </div>
     <p class="hint" data-i18n="mk.done">完成したら「📷 ARで走らせる」で、机の上を走らせてみよう！</p>
   </div>
+  <div class="sec" style="border-bottom:none">
+    <h2><span data-i18n="mk.h6">⑥ 乗せるキャラ</span><small data-i18n="mk.h6s">作ったキャラが電車に乗って、いっしょに走るよ</small></h2>
+    <div class="riders" id="riders"></div>
+    <div class="row" style="margin-top:10px">
+      <a class="file" href="chara.html" data-i18n="mk.newchara">🧑 キャラを作る</a>
+      <a class="linkbtn" id="editChara" hidden data-i18n="mk.editchara" style="color:#1d4e89">選んだキャラを直す</a>
+      <button class="linkbtn" id="delChara" hidden data-i18n="mk.delchara">選んだキャラを消す</button>
+    </div>
+  </div>
 </div>
 
 <div class="dock">
@@ -232,6 +247,7 @@
 
 <script src="lang.js"></script>
 <script src="designs.js"></script>
+<script src="js/store.js"></script>   <!-- 作ったキャラの保存場所（キャラを作る画面と同じ） -->
 <script>
 /* ---------- 設定 ---------- */
 const PRESET1 = ["#ffffff","#1d4e89","#b22222","#2e7d32","#222222","#f2c14e"];
@@ -247,7 +263,7 @@ const SIDES = [[81,103,1966,501],[81,605,1966,1003]];
 const ENDS  = [[8,1092,375,1515],[416,1092,784,1515]];
 
 // 最初は「まっさらな白い電車」。ここから自由にデザインする
-const DEFAULT = { c1:"#ffffff", c2:"#cfd6de", c3:"#1c2a44", pat:"none", font:0, text:"", photo:null };
+const DEFAULT = { c1:"#ffffff", c2:"#cfd6de", c3:"#1c2a44", pat:"none", font:0, text:"", photo:null, rider:null };   // rider：乗せるキャラの id
 const S = { ...DEFAULT };
 
 /* ---------- 部品 ---------- */
@@ -751,7 +767,7 @@ const params = new URLSearchParams(location.search);
 let DID = null, created = null, savedOnce = false, saveT = null, loading = true, lastSig = "";
 // 中身が変わったときだけ保存する（開いただけで「直した時刻」が変わらないように）
 const sig = () => { const { photo, photoBlob, ...st } = S; return JSON.stringify([st, ART.strokes, ART.stickers, photoBlob ? photoBlob.size : 0]); };
-const isBlank = () => !S.text && !S.photo && !ART.strokes.length && !ART.stickers.length &&
+const isBlank = () => !S.text && !S.photo && !S.rider && !ART.strokes.length && !ART.stickers.length &&
   S.c1 === DEFAULT.c1 && S.c2 === DEFAULT.c2 && S.pat === DEFAULT.pat;
 function scheduleSave(){ if (loading) return; clearTimeout(saveT); saveT = setTimeout(() => save(), 900); }
 async function save(force){
@@ -792,8 +808,30 @@ async function loadDesign(){
     DID = JatchuDB.newId();
   }
   loading = false;
+  if (params.get("rider")) { S.rider = params.get("rider"); history.replaceState(null, "", "maker.html?id=" + encodeURIComponent(DID)); }
+  renderRiders();
   update();
 }
+// ---- ⑥ 乗せるキャラ（「キャラを作る」で作ったキャラを、電車に乗せる） ----
+function renderRiders(){
+  const DS = window.DesignStore, list = DS ? DS.mine() : [];
+  if (S.rider && !list.some(d => d.id === S.rider)) S.rider = null;      // 消したキャラ
+  const esc = t => String(t ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  $("riders").innerHTML = `<button class="rider ${S.rider ? "" : "on"}" data-r=""><div class="none">${esc(T("mk.norider"))}</div><span>${esc(T("mk.norider"))}</span></button>` +
+    list.map(d => `<button class="rider ${d.id === S.rider ? "on" : ""}" data-r="${esc(d.id)}"><img src="${d.thumbnail}" alt=""><span>${esc(d.name)}</span></button>`).join("");
+  $("editChara").hidden = $("delChara").hidden = !S.rider;
+  if (S.rider) $("editChara").href = "chara.html?id=" + encodeURIComponent(S.rider);
+}
+$("riders").onclick = e => {
+  const b = e.target.closest(".rider"); if (!b) return;
+  S.rider = b.dataset.r || null; renderRiders(); update();
+};
+$("delChara").onclick = () => {
+  const DS = window.DesignStore, d = DS && S.rider && DS.get(S.rider); if (!d) return;
+  if (!confirm(T("「{name}」を消しますか？元にもどせません。", { name: d.name }))) return;
+  DS.remove(d.id); S.rider = null; renderRiders(); update();
+};
+
 // 下のボタン
 $("goRail").onclick = async () => { await save(true); location.href = "rail.html?id=" + encodeURIComponent(DID); };
 $("goMine").onclick = async () => { await save(); location.href = "mine.html"; };
