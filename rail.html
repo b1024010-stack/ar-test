@@ -1433,7 +1433,7 @@ function setFlat(kind) {
   document.querySelectorAll('#flatBar button').forEach((x) => x.classList.toggle('on', x.dataset.f === kind));
   resetPose();                                     // 高さが変わるので、置きなおす
 }
-$('flatBar').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) setFlat(b.dataset.f); });
+$('flatBar').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { setFlat(b.dataset.f); store.set('jatchu_flat_kind', b.dataset.f); } });
 // タップした向きの上で、床・机の高さ（カメラから何m下か）の所に置く
 function flatPoint() {
   const { o, dir } = flatRay, t = Math.min(flat.h / -dir.y, 8);
@@ -1802,7 +1802,7 @@ function setSource(el, w, h) {
 }
 async function startCamera(mode) {
   enableSensors(); useSensor = true;
-  if (mode === 'flat') setFlat('floor'); else flat = null;      // カメラが動かずに選びなおしたときも、えらんだ方で始める
+  if (mode === 'flat') setFlat(store.get('jatchu_flat_kind') === 'floor' ? 'floor' : 'desk'); else flat = null;   // はじめは「机」。前にえらんだ方を覚えておく      // カメラが動かずに選びなおしたときも、えらんだ方で始める
   startGeo();                                    // 線路の中に入っていないかを見守るため、床・机モードでも使う
   $('camBtn').disabled = true; $('camBtn').textContent = T('起動中…');
   try {
