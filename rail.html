@@ -1016,6 +1016,8 @@ function updateDanger(now) {
    スマホのゆれ（加速度の大きさのばらつき）が大きい状態が続いたら「歩いている」とみなす。
    位置情報の速さ（秒速1.2m以上）でも判断する */
 const WALK_ON = 0.9, WALK_OFF = 0.45;   // ゆれの大きさ [m/s²]：これより大きいと歩いている／小さいと止まっている
+// 床・机モード：電車をのぞきこむときにスマホを手で動かすので、歩いているとまちがえないよう、少しゆるくする
+const WALK_FLAT = { on: 1.6, off: 0.8, onMs: 1500, offMs: 1000 };
 const walk = { buf: [], on: false, hi: null, lo: null, speed: 0, counted: false };
 function onMotion(e) {
   const a = e.accelerationIncludingGravity; if (!a || a.x == null) return;
@@ -1031,14 +1033,16 @@ function updateWalk(now) {
     sd = Math.sqrt(walk.buf.reduce((s, v) => s + (v[1] - m) ** 2, 0) / walk.buf.length);
   }
   walk.sd = sd;
-  const moving = sd > WALK_ON || walk.speed > 1.2, still = sd < WALK_OFF && walk.speed < 0.6;
+  const spd = now - (walk.speedT || 0) < 4000 ? walk.speed : 0;     // 古い速さは使わない
+  const ON = flat ? WALK_FLAT.on : WALK_ON, OFF = flat ? WALK_FLAT.off : WALK_OFF;
+  const moving = sd > ON || spd > 1.2, still = sd < OFF && spd < 0.6;
   if (moving) { walk.lo = null; if (walk.hi == null) walk.hi = now; } else walk.hi = null;
   if (still) { if (walk.lo == null) walk.lo = now; } else walk.lo = null;
-  if (!walk.on && walk.hi != null && now - walk.hi > 800) {
+  if (!walk.on && walk.hi != null && now - walk.hi > (flat ? WALK_FLAT.onMs : 800)) {
     walk.on = true;
     if (!walk.counted && window.jatchuCount) { walk.counted = true; jatchuCount('安全 → 歩きスマホで止めた'); }
   }
-  if (walk.on && walk.lo != null && now - walk.lo > 1500) walk.on = false;
+  if (walk.on && walk.lo != null && now - walk.lo > (flat ? WALK_FLAT.offMs : 1500)) walk.on = false;
   return walk.on;
 }
 
@@ -1121,7 +1125,8 @@ function startGeo() {
   if (!navigator.geolocation) return;
   navigator.geolocation.watchPosition((p) => {
     geo = { lat: p.coords.latitude, lon: p.coords.longitude, acc: p.coords.accuracy };
-    walk.speed = p.coords.speed > 0 ? p.coords.speed : 0;
+    // 屋内などで位置がずれているときの速さは当てにならないので使わない（位置がとんで「歩いている」とまちがえる）
+    walk.speed = p.coords.speed > 0 && p.coords.accuracy <= 15 ? p.coords.speed : 0; walk.speedT = performance.now();
     updateNear();
   }, (err) => { if (err && err.code === 1) notePerm('location'); }, { enableHighAccuracy: true, maximumAge: 5000, timeout: 20000 });
 }
@@ -1644,7 +1649,7 @@ $('speedSeg').addEventListener('click', (e) => {
   speedK = +b.dataset.k; document.querySelectorAll('#speedSeg button').forEach((x) => x.classList.toggle('on', x === b));
 });
 // 電車をかえる（自分の電車 ⇔ 変形ロボは、その場で切りかえ）
-$('chgModes').innerHTML = [...document.querySelectorAll('#runSel button')].map((b) => `<button data-run="${b.dataset.run}">${b.innerHTML}</button>`).join('');
+$('chgModes').innerHTML = [...document.querySelectorAll('#runSel button')].map((b) => `<button data-run="${b.dataset.run}" class="${b.dataset.run === runMode ? 'on' : ''}">${b.innerHTML}</button>`).join('');
 $('chgModes').hidden = $('chgModes').children.length < 2;
 $('chgModes').addEventListener('click', (e) => {
   const b = e.target.closest('button'); if (!b) return;
@@ -1797,13 +1802,14 @@ function setSource(el, w, h) {
 }
 async function startCamera(mode) {
   enableSensors(); useSensor = true;
-  if (mode === 'flat') { setFlat('floor'); $('flatBar').hidden = false; $('osm').hidden = true; }
+  if (mode === 'flat') setFlat('floor'); else flat = null;      // カメラが動かずに選びなおしたときも、えらんだ方で始める
   startGeo();                                    // 線路の中に入っていないかを見守るため、床・机モードでも使う
   $('camBtn').disabled = true; $('camBtn').textContent = T('起動中…');
   try {
     const stream = await navigator.mediaDevices.getUserMedia({ audio: false,
       video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } } });
     video.srcObject = stream; await video.play();
+    if (flat) { $('flatBar').hidden = false; $('osm').hidden = true; }   // 床・机の切りかえは、カメラが動いてから出す
     setSource(video, video.videoWidth, video.videoHeight);
   } catch (e) {
     $('msg').textContent = T('カメラを起動できませんでした: ') + e.message;
