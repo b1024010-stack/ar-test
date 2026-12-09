@@ -8,7 +8,7 @@
 <script src="guard.js"></script>  <!-- 公式の場所か・広告の言葉のチェック -->
 <script src="icons.js"></script>  <!-- 絵文字をジャッチュのアイコンにおきかえる -->
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&display=swap" rel="stylesheet">  <!-- アプリの文字（UDゴシック） -->
+<link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">  <!-- 文字（走らせる画面は丸ゴシック） -->
 <!-- ホーム画面に追加したとき、アプリのように開くための設定 -->
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0b0b0c">
@@ -151,6 +151,139 @@
   .jt-tabs a.on span{filter:none;opacity:1}
   .jt-tabs a small{font-size:1em}
     button,input,select,textarea{font-family:inherit}
+
+  /* =========================================================
+     見た目（UIモック）：白いパネルでひかえめに。強い色は「電車」と「線路の案内」だけ
+     --main は、えらんだ電車の色に自動で変わる
+     ========================================================= */
+  :root { --ink: #1E2430; --sub: #5d6676; --main: #E8473A; --mainInk: #fff; --rail: #FFD23C; --panel: rgba(255,255,255,.88); }
+  html, body, button, input { font-family: "Zen Maru Gothic", "BIZ UDPGothic", "Hiragino Maru Gothic ProN", -apple-system, sans-serif; }
+  .panel { background: var(--panel); color: var(--ink); border-radius: 26px; box-shadow: 0 10px 30px rgba(20,30,50,.18);
+    -webkit-backdrop-filter: blur(16px) saturate(1.2); backdrop-filter: blur(16px) saturate(1.2); }
+  .pill { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 16px; border-radius: 999px; background: var(--panel); color: var(--ink);
+    font-size: 15px; font-weight: 700; box-shadow: 0 4px 14px rgba(20,30,50,.16); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+  .rbtn { width: 46px; height: 46px; border-radius: 50%; border: 0; padding: 0; display: grid; place-items: center; background: var(--panel); color: var(--ink);
+    font-size: 21px; font-weight: 700; text-decoration: none; cursor: pointer; box-shadow: 0 4px 14px rgba(20,30,50,.16); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+  .btn { background: var(--main); color: var(--mainInk); font-weight: 900; letter-spacing: .04em; box-shadow: 0 6px 18px rgba(20,30,50,.22); }
+  .btn:disabled { opacity: .45; box-shadow: none; }
+  .btn.sec { background: transparent; color: var(--ink); border: 2px solid rgba(30,36,48,.25); box-shadow: none; }
+  #back { display: none; }
+  #dbgBtn { top: calc(64px + env(safe-area-inset-top)); }
+
+  /* ---- ① はじめの画面「走らせる」 ---- */
+  #start { color: var(--ink); justify-content: flex-start; gap: 12px; background: #dfe7ea;
+    padding: calc(12px + env(safe-area-inset-top)) 16px calc(78px + env(safe-area-inset-bottom)); }
+  #start::before { content: ""; position: fixed; inset: -40px; z-index: -1; filter: blur(22px); transform: scale(1.05);   /* カメラをぼかしたような背景 */
+    background:
+      radial-gradient(40% 30% at 18% 28%, rgba(255,214,170,.9), transparent 70%),
+      radial-gradient(35% 28% at 84% 22%, rgba(170,200,225,.9), transparent 70%),
+      linear-gradient(100deg, transparent 47%, rgba(120,110,100,.55) 48%, transparent 49%, transparent 51%, rgba(120,110,100,.55) 52%, transparent 53%),
+      linear-gradient(180deg, #d8e6ef 0%, #eef0ea 42%, #c9c3b8 43%, #a7a198 100%); }
+  .stTop { align-self: stretch; display: flex; max-width: 460px; width: 100%; margin: 0 auto; }
+  .card { position: relative; width: min(460px, 100%); padding: 16px 14px 14px; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  .tag { position: absolute; left: 14px; top: 14px; padding: 3px 10px; border-radius: 999px; background: rgba(30,36,48,.08); color: var(--sub); font-size: 12px; font-weight: 700; }
+  .card .runsel { position: absolute; right: 10px; top: 8px; margin: 0; padding: 3px; gap: 2px; background: rgba(30,36,48,.07); }
+  .card .runsel button { min-height: 34px; padding: 0 10px; font-size: 13px; color: var(--ink); }
+  .card .runsel button.on { background: #fff; color: var(--ink); box-shadow: 0 1px 4px rgba(0,0,0,.15); }
+  .car { display: flex; align-items: center; gap: 4px; width: 100%; margin-top: 44px; }
+  .car .nav { flex: none; width: 40px; height: 40px; border: 0; border-radius: 50%; background: rgba(30,36,48,.06); color: var(--ink); font-size: 26px; line-height: 1; cursor: pointer; }
+  .car .nav[hidden] { display: block !important; visibility: hidden; }
+  #start .train { flex: 1; min-width: 0; margin: 0; padding: 0; background: none; display: block; }
+  #tcv { width: 100%; height: auto; display: block; }
+  .tname { font-size: 20px; font-weight: 900; }
+  .dots { display: flex; gap: 6px; min-height: 8px; }
+  .dots i { width: 7px; height: 7px; border-radius: 50%; background: rgba(30,36,48,.2); }
+  .dots i.on { background: var(--ink); }
+  .mk { color: var(--main); font-size: 14px; font-weight: 700; text-decoration: none; padding: 6px 4px; }
+  .card .walkOpt { margin: 4px 0 0; background: rgba(30,36,48,.06); font-size: 13px; }
+  .card .gogoSet { background: rgba(30,36,48,.06); }
+  .where { width: min(460px, 100%); }
+  .where .lbl { text-align: left; font-size: 15px; font-weight: 900; margin: 2px 4px 8px; }
+  .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .tile { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 92px; border: 3px solid transparent; border-radius: 22px;
+    background: var(--panel); color: var(--ink); font-size: 34px; cursor: pointer; box-shadow: 0 4px 14px rgba(20,30,50,.12); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+  .tile span { font-size: 15px; font-weight: 900; }
+  .tile.on { border-color: var(--main); }
+  #start #camBtn { width: min(460px, 100%); min-height: 60px; margin: 2px auto 0; font-size: 21px; }
+  .rules { display: flex; justify-content: center; gap: 6px; margin: 0; padding: 0; list-style: none; flex-wrap: wrap; }
+  .rules li { display: flex; align-items: center; gap: 3px; padding: 6px 9px; border-radius: 999px; background: var(--panel); font-size: 12px; font-weight: 700; white-space: nowrap; }
+  .rules li:first-child { color: #c0392b; }
+  .fine { margin: 0; font-size: 11.5px; color: var(--sub); line-height: 1.7; }
+  .fine a, .fine .lnk { color: var(--ink); font-weight: 700; cursor: pointer; text-decoration: underline; }
+  .fine input { display: none; }
+  #start #msg { color: var(--sub); margin: 0; }
+  #start #startNote { color: var(--ink); background: rgba(255,210,60,.25); }
+  #start .jt-tabs { background: rgba(255,255,255,.92); border-top: 1px solid rgba(30,36,48,.08); }
+  #start .jt-tabs a { color: #8a909c; font-family: inherit; }
+  #start .jt-tabs a.on { color: var(--main); }
+
+  /* ---- 上の状態の表示（● はしってるよ など） ---- */
+  #status { top: calc(10px + env(safe-area-inset-top)); bottom: auto; z-index: 7; max-width: calc(100% - 132px); display: flex; align-items: center; gap: 7px;
+    background: var(--panel); color: var(--ink); font-weight: 900; font-size: 15px; padding: 10px 16px; box-shadow: 0 4px 14px rgba(20,30,50,.16);
+    -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+  #status::before { content: ""; flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--rail); }
+  #status[data-s="run"]::before { background: #E8473A; animation: blink 1.2s infinite; }
+  #status[data-s="ok"]::before { background: #2ecc71; }
+  #status[data-s="warn"] { background: #E8473A; color: #fff; }
+  #status[data-s="warn"]::before { background: #fff; }
+  @keyframes blink { 50% { opacity: .3; } }
+  .tl { position: fixed; z-index: 7; left: calc(12px + env(safe-area-inset-left)); top: calc(7px + env(safe-area-inset-top)); }
+  .tr { position: fixed; z-index: 7; right: calc(12px + env(safe-area-inset-right)); top: calc(7px + env(safe-area-inset-top)); }
+  #place { top: calc(62px + env(safe-area-inset-top)); background: rgba(30,36,48,.55); }
+  #eta { background: var(--panel); color: var(--ink); top: calc(94px + env(safe-area-inset-top)); box-shadow: 0 4px 14px rgba(20,30,50,.16); }
+  #eta b { color: var(--main); }
+  #eta.here { background: var(--rail); color: var(--ink); }
+  #flatBar { top: calc(62px + env(safe-area-inset-top)); background: var(--panel); }
+  #flatBar button { color: var(--ink); }
+  #flatBar button.on { background: var(--main); color: var(--mainInk); }
+  #flatBar .hadj { color: var(--ink); }
+  #flatBar:not([hidden]) ~ #eta { top: calc(162px + env(safe-area-inset-top)); }
+  #flatBar:not([hidden]) ~ #msg2 { top: calc(212px + env(safe-area-inset-top)); }
+  #autoBtn, #dragHint { bottom: calc(188px + env(safe-area-inset-bottom)); }
+  #autoBtn { background: var(--panel); color: var(--ink); box-shadow: 0 4px 14px rgba(20,30,50,.16); }
+  #dragHint { background: var(--panel); color: var(--ink); }
+  #permNote { bottom: calc(240px + env(safe-area-inset-bottom)); }
+
+  /* ---- ② せんろをさがす ---- */
+  .sheet { position: fixed; z-index: 7; left: 50%; transform: translateX(-50%); bottom: calc(30px + env(safe-area-inset-bottom)); width: min(440px, calc(100% - 24px));
+    padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+  .srow { display: flex; align-items: center; gap: 12px; text-align: left; }
+  .sic { flex: none; width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; background: rgba(255,210,60,.35); font-size: 24px; }
+  .srow b { display: block; font-size: 17px; font-weight: 900; }
+  .srow small { display: block; font-size: 13px; color: var(--sub); margin-top: 2px; }
+  .sheet .btn { width: 100%; margin: 0; min-height: 56px; font-size: 20px; }
+  #bubble { position: fixed; z-index: 6; left: 0; top: 0; padding: 8px 14px; border-radius: 16px; background: var(--rail); color: var(--ink); font-size: 15px; font-weight: 900;
+    white-space: nowrap; pointer-events: none; box-shadow: 0 4px 14px rgba(0,0,0,.25); }
+  #bubble::after { content: ""; position: absolute; left: 50%; bottom: -8px; margin-left: -8px; border: 8px solid transparent; border-bottom: 0; border-top-color: var(--rail); }
+
+  /* ---- ③ はしってる ---- */
+  #nameTag { position: fixed; z-index: 4; left: 0; top: 0; padding: 5px 12px; border-radius: 999px; background: var(--panel); color: var(--ink); font-size: 14px; font-weight: 900;
+    white-space: nowrap; pointer-events: none; box-shadow: 0 3px 10px rgba(0,0,0,.2); }
+  .runBar { position: fixed; z-index: 7; left: 50%; transform: translateX(-50%); bottom: calc(30px + env(safe-area-inset-bottom)); width: min(440px, calc(100% - 24px));
+    display: flex; flex-direction: column; align-items: center; gap: 14px; }
+  .seg { display: flex; padding: 4px; border-radius: 999px; background: var(--panel); box-shadow: 0 4px 14px rgba(20,30,50,.16); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+  .seg button { min-height: 38px; min-width: 76px; padding: 0 12px; border: 0; border-radius: 999px; background: transparent; color: var(--ink); font-size: 14px; font-weight: 700; cursor: pointer; }
+  .seg button.on { background: var(--ink); color: #fff; }
+  .ctrl { display: flex; align-items: center; justify-content: space-between; width: 100%; max-width: 320px; }
+  .ctrl .rbtn { width: 54px; height: 54px; font-size: 24px; }
+  #shutter { width: 78px; height: 78px; border-radius: 50%; border: 5px solid #fff; background: var(--main); padding: 0; cursor: pointer; box-shadow: 0 0 0 3px rgba(30,36,48,.25), 0 6px 18px rgba(0,0,0,.3); }
+  #shutter:active { transform: scale(.94); }
+  #chgSheet, #shotSheet { position: fixed; z-index: 20; left: 50%; transform: translateX(-50%); bottom: calc(30px + env(safe-area-inset-bottom)); width: min(440px, calc(100% - 24px));
+    max-height: calc(100% - 100px); overflow: auto; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+  #chgSheet h3, #shotSheet h3 { margin: 0; font-size: 17px; text-align: center; }
+  .chgModes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .chgModes button { min-height: 52px; border: 3px solid transparent; border-radius: 16px; background: rgba(30,36,48,.06); color: var(--ink); font-size: 15px; font-weight: 900; cursor: pointer; }
+  .chgModes button.on { border-color: var(--main); }
+  #chgSheet .picks { margin: 0; padding: 0; }
+  #chgSheet .picks a.on { border-color: var(--main); }
+  #shotImg { width: 100%; max-height: 50vh; object-fit: contain; border-radius: 14px; background: #000; }
+  #shotSheet .btn, #chgSheet .btn { width: 100%; margin: 0; min-height: 50px; font-size: 17px; }
+  #shotSheet small { text-align: center; color: var(--sub); font-size: 12px; }
+  /* 約束・案内のパネルも白に */
+  .pl { background: #fff; color: var(--ink); border: 0; box-shadow: 0 12px 40px rgba(0,0,0,.3); }
+  .pl label { background: rgba(30,36,48,.06); }
+  .pl label:has(input:checked) { background: rgba(46,204,113,.18); }
+  .pl input { accent-color: #2ecc71; }
 </style>
 </head>
 <body>
@@ -203,36 +336,92 @@
   <div id="realWarn" hidden data-i18n-html="rl.real">🚋 本物の電車がまもなく来ます。<br>線路や車道から離れて、電車に注意してください</div>
   <div id="osm" data-i18n="rl.osm">地図データ © OpenStreetMap contributors</div>
 
+  <!-- ① はじめの画面「走らせる」：電車をえらぶ → 場所をえらぶ → スタート -->
   <div id="start">
-    <h1 data-i18n="rl.h1">線路で走らせる</h1>
-    <p class="sub" data-i18n="rl.sub">線路にカメラを向けると、自分の電車が走ってくるよ</p>
-    <div class="runsel" id="runSel">
-      <button data-run="tram" class="on" data-i18n="rl.mode.tram">🚋 自分の電車</button>
-      <button data-run="robot" data-i18n="rl.mode.robot">🤖 変形ロボ</button>
-      <button data-run="gogo">💥 GOGO!</button>
+    <div class="stTop"><span class="pill">🛤 <span data-i18n="rl.h1s">走らせる</span></span></div>
+    <div class="card panel">
+      <span class="tag" id="tag"></span>
+      <div class="runsel" id="runSel">
+        <button data-run="tram" class="on" data-i18n="rl.mode.tram">🚋 自分の電車</button>
+        <button data-run="robot" data-i18n="rl.mode.robot">🤖 変形ロボ</button>
+        <button data-run="gogo">💥 GOGO!</button>
+      </div>
+      <div class="car" id="tCar">
+        <button class="nav" id="prevT" data-i18n-aria="rl.prev" aria-label="前の電車">‹</button>
+        <div class="train" id="trainName"><canvas id="tcv" width="640" height="190"></canvas></div>
+        <button class="nav" id="nextT" data-i18n-aria="rl.next" aria-label="次の電車">›</button>
+      </div>
+      <div class="tname" id="tName"></div>
+      <div class="dots" id="dots"></div>
+      <a class="mk" href="maker.html?new=1" data-i18n="rl.makeown">じぶんの電車をつくる ＋</a>
+      <label class="walkOpt" id="walkOpt" hidden><input type="checkbox" id="walkChk" checked> <span data-i18n="rl.walkers">🧑 作ったキャラも地面を歩かせる</span></label>
+      <div class="gogoSet" id="gogoSet" hidden>
+        <canvas id="shapePv" aria-label="ランプが写真に変わったときの見え方"></canvas>
+        <small data-i18n-html="rl.gogo1">暗いランプが流れてきて止まると、<br>光ってこの写真に変わるよ</small>
+        <label class="btn sec"><span data-i18n="mk.photo">📷 写真をえらぶ</span><input type="file" id="gogoIn" accept="image/*"></label>
+        <small data-i18n="rl.photonote">写真は端末の中だけで使い、送信しません</small>
+      </div>
     </div>
-    <label class="walkOpt" id="walkOpt" hidden><input type="checkbox" id="walkChk" checked> <span data-i18n="rl.walkers">🧑 作ったキャラも地面を歩かせる</span></label>
-    <div class="train" id="trainName">🚋 …</div>
-    <div class="picks" id="picks" hidden></div>
-    <div class="gogoSet" id="gogoSet" hidden>
-      <canvas id="shapePv" aria-label="ランプが写真に変わったときの見え方"></canvas>
-      <small data-i18n-html="rl.gogo1">暗いランプが流れてきて止まると、<br>光ってこの写真に変わるよ</small>
-      <label class="btn sec"><span data-i18n="mk.photo">📷 写真をえらぶ</span><input type="file" id="gogoIn" accept="image/*"></label>
-      <small data-i18n="rl.photonote">写真は端末の中だけで使い、送信しません</small>
+    <div class="where">
+      <div class="lbl" data-i18n="rl.where">どこで走らせる？</div>
+      <div class="tiles" id="whereSel">
+        <button class="tile on" data-where="rail">🛤<span data-i18n="rl.w.rail">せんろ</span></button>
+        <button class="tile" data-where="flat">🪑<span data-i18n="rl.w.flat">つくえ・床</span></button>
+      </div>
     </div>
     <div id="startNote" hidden></div>
-    <div class="warn" data-i18n-html="rl.warn">
-      <b>⚠ 安全のために</b><br>
-      ・<b>線路や車道には絶対に立ち入らず</b>、歩道や安全地帯から使ってください<br>
-      ・本物の電車や車が近づいたら、すぐに画面から目を離してください<br>
-      ・歩きながら使わないでください
-    </div>
-    <p class="sub" style="font-size:12px;max-width:420px"><span data-i18n="rl.geo">位置情報と方位は、近くの線路を調べるためだけに使い、送信・保存しません。</span><a href="privacy.html" style="color:#9fd3ff" data-i18n="rl.more">くわしく</a></p>
     <button class="btn" id="camBtn" disabled data-i18n="rl.loading">読み込み中…</button>
-    <button class="btn sec" id="flatBtn" disabled data-i18n="rl.flat">🪑 線路がない所（床・机）で走らせる</button>
-    <label class="btn sec"><span data-i18n="rl.file">🎞 撮った動画で試す</span><input type="file" id="fileIn" accept="video/*,image/*"></label>
+    <ul class="rules">
+      <li>🚫<span data-i18n="rl.r1">線路に入らない</span></li>
+      <li>✋<span data-i18n="rl.r2">止まって使う</span></li>
+      <li>👀<span data-i18n="rl.r3">まわりを見る</span></li>
+    </ul>
+    <p class="fine"><span data-i18n="rl.geo2">位置は線路の確認だけに使い、送信しません</span>（<a href="privacy.html" data-i18n="rl.more">くわしく</a>）<br>
+      <label class="lnk"><span data-i18n="rl.file2">撮った動画で試す</span><input type="file" id="fileIn" accept="video/*,image/*"></label></p>
+    <button id="flatBtn" hidden disabled></button>
     <div id="msg"></div>
     <nav class="jt-tabs"></nav>
+  </div>
+
+  <!-- ② せんろをさがす -->
+  <div id="findUI" hidden>
+    <button class="rbtn tl" id="findBack" data-i18n-aria="rl.back" aria-label="もどる">‹</button>
+    <div id="bubble" hidden data-i18n="rl.f.found">せんろ みつけた！</div>
+    <div class="sheet panel">
+      <div class="srow"><span class="sic">🛤</span><div><b id="findT"></b><small data-i18n="rl.f.keep">せんろには ちかづかないでね</small></div></div>
+      <button class="btn" id="placeBtn" disabled data-i18n="rl.f.place">ここに だす！</button>
+    </div>
+  </div>
+
+  <!-- ③ はしってる -->
+  <div id="runUI" hidden>
+    <a class="rbtn tl" id="runClose" href="rail.html" data-i18n-aria="rl.close" aria-label="おわる">✕</a>
+    <button class="rbtn tr" id="reFind" data-i18n-aria="rl.refind" aria-label="せんろを さがしなおす">🔄</button>
+    <div id="nameTag" hidden></div>
+    <div class="runBar">
+      <div class="seg" id="speedSeg">
+        <button data-k="0.5" data-i18n="rl.sp1">ゆっくり</button><button data-k="1" class="on" data-i18n="rl.sp2">ふつう</button><button data-k="2" data-i18n="rl.sp3">はやい</button>
+      </div>
+      <div class="ctrl">
+        <a class="rbtn" href="mine.html" data-i18n-aria="tab.mine" aria-label="じぶんの電車">🖼</a>
+        <button id="shutter" data-i18n-aria="rl.shot" aria-label="写真をとる"></button>
+        <button class="rbtn" id="chgBtn" data-i18n-aria="rl.chg" aria-label="電車をかえる">🚋</button>
+      </div>
+    </div>
+    <div id="chgSheet" class="panel" hidden>
+      <h3 data-i18n="rl.chg">電車をかえる</h3>
+      <div class="chgModes" id="chgModes"></div>
+      <div class="picks" id="picks" hidden></div>
+      <a class="btn sec" href="rail.html" data-i18n="rl.other">ほかの電車をえらぶ</a>
+      <button class="btn sec" id="chgClose" data-i18n="ph.close">閉じる</button>
+    </div>
+    <div id="shotSheet" class="panel" hidden>
+      <h3 data-i18n="rl.shot.t">とれたよ！</h3>
+      <img id="shotImg" alt="">
+      <button class="btn" id="shotSave" data-i18n="my.save">画像で保存</button>
+      <button class="btn sec" id="shotClose" data-i18n="ph.close">閉じる</button>
+      <small data-i18n="rl.shot.n">「AR合成画像」の表示が入ります</small>
+    </div>
   </div>
 
 <script src="lang.js"></script>
@@ -269,12 +458,54 @@ let design = null, designList = [];
 try { design = await JatchuDB.pick(params.get('id')); designList = await JatchuDB.list(); } catch (e) { console.warn(e); }
 if (design) JatchuDB.current = design.id;
 const escH = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-if (design) {
-  $('trainName').innerHTML = `<img src="${design.thumb}" alt=""><span>🚋 ${escH(design.name)}</span>`;
-} else {
-  $('trainName').innerHTML = `<span>${T('まだ電車がないよ（お手本が走るよ）')}</span><a href="maker.html?new=1">${T('🎨 電車を作る →')}</a>`;
+const tramName = design ? design.name : T('お手本の電車');
+// カードの電車の絵（デザインの横の絵 ＋ 屋根・窓・車輪）。電車がまだないときは、お手本の絵
+function drawCardTram(cv, src) {
+  const g = cv.getContext('2d'), W = cv.width, H = cv.height;
+  const rr = (x, y, w, h, r) => { g.beginPath(); g.roundRect(x, y, w, h, r); };
+  const draw = (im) => {
+    g.clearRect(0, 0, W, H);
+    const x = 14, w = W - 28, h = w * 0.2, y = 22;
+    g.fillStyle = '#9aa3ae'; rr(x + w * 0.05, y - 12, w * 0.9, 20, 8); g.fill();                         // 屋根
+    g.strokeStyle = '#9aa3ae'; g.lineWidth = 3; g.beginPath(); g.moveTo(W / 2 - 26, y - 10); g.lineTo(W / 2, y - 22); g.lineTo(W / 2 + 26, y - 10); g.stroke();
+    g.save(); rr(x, y, w, h, h * 0.22); g.clip();
+    if (im) g.drawImage(im, x, y, w, h);
+    else { g.fillStyle = '#fff'; g.fillRect(x, y, w, h); g.fillStyle = '#E8473A'; g.fillRect(x, y + h * 0.58, w, h * 0.2); g.fillStyle = '#1E2430'; g.fillRect(x, y + h * 0.9, w, h * 0.1); }
+    g.fillStyle = 'rgba(24,36,56,.9)';
+    const wy = y + h * 0.12, wh = h * 0.32, ww = w * 0.075, gap = w * 0.032;
+    for (let i = 0; i < 4; i++) { rr(x + w * 0.045 + i * (ww + gap), wy, ww, wh, 5); g.fill(); rr(x + w * 0.955 - ww - i * (ww + gap), wy, ww, wh, 5); g.fill(); }
+    g.restore();
+    g.strokeStyle = 'rgba(0,0,0,.25)'; g.lineWidth = 2; rr(x, y, w, h, h * 0.22); g.stroke();
+    g.fillStyle = '#2a2f38'; for (const c of [0.17, 0.83]) { rr(x + w * (c - 0.11), y + h, w * 0.22, 14, 5); g.fill(); }
+    g.fillStyle = '#3a3f48'; for (const c of [0.11, 0.23, 0.77, 0.89]) { g.beginPath(); g.arc(x + w * c, y + h + 16, 11, 0, 7); g.fill(); }
+  };
+  draw(null);
+  if (src) { const im = new Image(); im.onload = () => draw(im); im.src = src; }
 }
-if (designList.length > 1) {                       // ほかの電車にかえる
+drawCardTram($('tcv'), design && design.thumb);
+$('tag').textContent = design ? T('じぶんの電車') : T('お手本');
+$('tName').textContent = tramName;
+{
+  const n = designList.length, i = design ? designList.findIndex((d) => d.id === design.id) : -1;
+  const go = (k) => { location.href = 'rail.html?id=' + encodeURIComponent(designList[(i + k + n) % n].id); };
+  $('prevT').hidden = $('nextT').hidden = n < 2;
+  $('prevT').onclick = () => go(-1); $('nextT').onclick = () => go(1);
+  $('dots').innerHTML = n > 1 ? designList.slice(0, 8).map((d, j) => `<i class="${j === i ? 'on' : ''}"></i>`).join('') : '';
+}
+// ボタンの色は、えらんだ電車の色（明るすぎる色は字が読めないので使わない）
+{
+  const S0 = (design && design.state && design.state.S) || {};
+  const lum = (h) => { const v = [1, 3, 5].map((k) => parseInt(h.substr(k, 2), 16) / 255); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; };
+  const c = [S0.c1, S0.c2].find((x) => /^#[0-9a-f]{6}$/i.test(x || '') && lum(x) < 0.6 && lum(x) > 0.04);
+  if (c) document.documentElement.style.setProperty('--main', c);
+}
+// どこで走らせる？（せんろ / つくえ・床）
+let where = store0('jatchu_where') === 'flat' ? 'flat' : 'rail';
+function showWhere() { document.querySelectorAll('#whereSel .tile').forEach((b) => b.classList.toggle('on', b.dataset.where === where)); }
+$('whereSel').addEventListener('click', (e) => { const b = e.target.closest('.tile'); if (!b) return; where = b.dataset.where; try { localStorage.setItem('jatchu_where', where); } catch {} showWhere(); });
+showWhere();
+function store0(k) { try { return localStorage.getItem(k); } catch { return null; } }
+if (designList.length > 1) {                       // ほかの電車にかえる（走っているときの「電車をかえる」）
   $('picks').hidden = false;
   $('picks').innerHTML = designList.map((d) => `<a href="rail.html?id=${encodeURIComponent(d.id)}" class="${design && d.id === design.id ? 'on' : ''}" title="${escH(d.name)}"><img src="${d.thumb}" alt="${escH(d.name)}"></a>`).join('');
 }
@@ -296,8 +527,8 @@ let photoImg = null;
 function showRunMode() {
   document.querySelectorAll('#runSel button').forEach((b) => b.classList.toggle('on', b.dataset.run === runMode));
   const g = runMode === 'gogo';
-  $('gogoSet').hidden = !g; $('trainName').hidden = g;
-  $('picks').hidden = g || designList.length <= 1;
+  $('gogoSet').hidden = !g; $('tCar').hidden = g; $('tName').hidden = g; $('dots').hidden = g;
+  document.querySelectorAll('#chgModes button').forEach((b) => b.classList.toggle('on', b.dataset.run === runMode));
   if (tramModel) tramModel.visible = runMode === 'tram';
   gogo.visible = g;
   robot.group.visible = runMode === 'robot';
@@ -306,7 +537,7 @@ function showShapeUI() { LP.drawPreview($('shapePv'), photoImg); }
 $('runSel').addEventListener('click', (e) => {
   const b = e.target.closest('button'); if (!b) return;
   runMode = b.dataset.run; store.set('jatchu_runmode', runMode); showRunMode();
-  t0 = performance.now(); manual = null;                 // 切りかえたら最初から
+  t0 = simMs; manual = null;                 // 切りかえたら最初から
 });
 function loadPhoto(src) {
   if (!src) { photoImg = null; return Promise.resolve(); }
@@ -407,7 +638,7 @@ async function buildShape() {
 const G = { in: 9, wait: 0.8, out: 9.5, back: 0.6, leave: 9 };   // 来る・止まって待つ・写真を出しておく・消える・去る [秒]
 const G_LIT = G.in + G.wait, G_OFF = G_LIT + G.out, G_GO = G_OFF + G.back, G_ALL = G_GO + G.leave;
 function lampPos(now) {
-  const t = ((now - t0) / 1000) % G_ALL;
+  const t = ((simMs - t0) / 1000) % G_ALL;
   const inn = (u) => 1 - (1 - u) * (1 - u), out = (u) => u * u;
   const far = W.side ? SIDE_RANGE : APPROACH_FROM - STOP_AT, home = W.side ? 0 : STOP_AT, sgn = W.side ? -1 : 1;
   let x = home, lit = false;
@@ -476,7 +707,7 @@ robot.group.visible = false; train.add(robot.group);
 const R = { in: 9, wait: 0.6, tf: 2.4, hold: 7, leave: 9 };   // 来る・止まって待つ・変形・ロボットのまま・去る [秒]
 const R_TF = R.in + R.wait, R_HOLD = R_TF + R.tf, R_BACK = R_HOLD + R.hold, R_GO = R_BACK + R.tf, R_ALL = R_GO + R.leave;
 function robotPos(now) {
-  const t = ((now - t0) / 1000) % R_ALL;
+  const t = ((simMs - t0) / 1000) % R_ALL;
   const inn = (u) => 1 - (1 - u) * (1 - u), out = (u) => u * u;
   const far = W.side ? SIDE_RANGE : APPROACH_FROM - STOP_AT, home = W.side ? 0 : STOP_AT, sgn = W.side ? -1 : 1;
   let x = home, k = 0;
@@ -1229,7 +1460,7 @@ function placeFlat(e) {
   // 小さくしたので、影の範囲も小さくする
   Object.assign(sun.shadow.camera, { left: -12 * flat.s, right: 12 * flat.s, top: 12 * flat.s, bottom: -12 * flat.s, near: 0.01, far: 120 * flat.s });
   sun.shadow.camera.updateProjectionMatrix();
-  t0 = performance.now(); manual = null; vel = 0; $('msg2').textContent = '';
+  t0 = simMs; manual = null; vel = 0; $('msg2').textContent = '';
   if (window.jatchuCount) jatchuCount('平らな所 → 置いた ' + flat.kind);
 }
 function resetPose() { anchor.visible = false; W.pos = W.quat = W.dir = null; W.side = null; }
@@ -1237,11 +1468,12 @@ function resetPose() { anchor.visible = false; W.pos = W.quat = W.dir = null; W.
 /* ---------- 電車の動き ----------
    正面：奥から近づいて手前で止まり、また奥へ戻る
    横　：画面の端から入ってきて正面で止まり、反対側へ走り去る */
-let t0 = performance.now();
+// 時計：「はやさ」をかえられるように、本当の時間ではなく simMs（はやさをかけた時間）で動かす
+let t0 = 0, simMs = 0, speedK = 1;
 function trainPos(now) {
   if (runMode === 'gogo') return lampPos(now).x;
   if (runMode === 'robot') return robotPos(now).x;
-  const t = ((now - t0) / 1000) % 26;
+  const t = ((simMs - t0) / 1000) % 26;
   const ease = (u) => 0.5 - 0.5 * Math.cos(Math.PI * Math.min(1, Math.max(0, u)));
   const inn = (u) => 1 - (1 - u) * (1 - u), out = (u) => u * u;     // 減速しながら止まる／加速して出ていく
   if (W.side) {
@@ -1261,7 +1493,7 @@ function showEta(now, hide) {
   // [着く時刻, 去りはじめる時刻, 1周の長さ]（秒）
   const TT = runMode === 'gogo' ? [G.in, G_GO, G_ALL] : runMode === 'robot' ? [R.in, R_GO, R_ALL] : [10, 16, 26];
   const name = T({ tram: '電車', robot: 'ロボ電車', gogo: 'ランプ' }[runMode]), ic = ICON[runMode];
-  const t = ((now - t0) / 1000) % TT[2];
+  const t = ((simMs - t0) / 1000) % TT[2];
   let html, here = false;
   if (t < TT[0]) html = `${ic} ${T('{name}が来るまで あと<b>{n}</b>秒', { name, n: Math.ceil(TT[0] - t) })}`;
   else if (t < TT[1]) { html = `${ic} ${T('{name}が来たよ！', { name })}`; here = true; }
@@ -1277,6 +1509,7 @@ let fps = 0, fc = 0, ft = performance.now(), procMs = 0;
 function loop(now) {
   requestAnimationFrame(loop);
   if (!srcW) return;
+  simMs += Math.min(100, now - (loop.lastS ?? now)) * speedK; loop.lastS = now;
   let lines = [], edges = 0, b = null;
   if (!flat) {                               // 平らな所モードのときは、レールを探さない
     const a = performance.now();
@@ -1310,33 +1543,152 @@ function loop(now) {
   if (walking) anchor.visible = false;
   const inDanger = updateDanger(now);
   if (inDanger) anchor.visible = false;
+  // ② せんろをさがす：見つけても、まだ電車は出さない（「ここに だす！」で出す）
+  const found = !!W.pos && !walking && !inDanger && !realSoon;
+  if (phase === 'find') { anchor.visible = false; t0 = simMs; manual = null; }
   if (trainReady) train.position.set(trainPosNow(now), 0, 0);
-  $('autoBtn').hidden = manual == null || !anchor.visible;
+  $('autoBtn').hidden = manual == null || !anchor.visible || phase !== 'run';
   if (anchor.visible && hintT0 == null) hintT0 = now;
-  $('dragHint').hidden = !(anchor.visible && manual == null && !hintDone && now - hintT0 < 9000);
+  $('dragHint').hidden = !(phase === 'run' && anchor.visible && manual == null && !hintDone && now - hintT0 < 9000);
   updateView();
   const fdt = Math.min(0.1, (now - (loop.last || now)) / 1000); loop.last = now;
-  updateGogo(now, fdt); updateRobot(now, fdt); updateWalkers(now, fdt);
+  updateGogo(now, fdt * speedK); updateRobot(now, fdt * speedK); updateWalkers(now, fdt);
   renderer.render(scene, camera);
+  if (phase === 'find' && !debug) drawGuide(found);
+  updateNameTag();
+  if (wantShot) { wantShot = false; takeShot(); }     // 絵をかいた直後に写す
 
+  // 上の状態の表示（色と記号で、さがしてる・みつけた・はしってる を見分ける）
+  const [sText, sKind] = inDanger ? [T('dg.t'), 'warn']
+    : walking ? [T('🚶 立ち止まってください'), 'warn'] : realSoon ? [T('本物の電車が通過するまでお待ちください'), 'warn']
+    : taps.length === 1 ? [T('もう1本のレールをタップしてね'), 'find']
+    : phase === 'find' ? (found ? [T('✓ じゅんびできたよ'), 'ok'] : [T('せんろを さがしてるよ'), 'find'])
+    : flat ? (W.pos ? [T('はしってるよ'), 'run'] : [T('{p}をタップしてね', { p: T(flat.kind === 'desk' ? 'rl.desk' : 'rl.floor') }), 'find'])
+    : anchor.visible ? (now - lastFound > 400 && !params.has('fakepose') ? [T('せんろを さがしてるよ'), 'find'] : manual != null ? [T('ゆびで うごかしてるよ'), 'run'] : [T('はしってるよ'), 'run'])
+    : [T('せんろを うつしてね'), 'find'];
   const st = $('status');
   st.hidden = false;
-  st.textContent = inDanger ? T('dg.t')
-    : flat && !walking ? (W.pos ? `${ICON[runMode]} ${T('走行中｜別の所をタップすると置きなおせるよ')}` : T('{p}をタップして、電車を置いてね', { p: T(flat.kind === 'desk' ? 'rl.desk' : 'rl.floor') }))
-    : walking ? T('🚶 立ち止まってください') : realSoon ? T('本物の電車が通過するまでお待ちください')
-    : taps.length === 1 ? T('もう1本のレールをタップしてね')
-    : anchor.visible ? (now - lastFound > 400 ? ICON[runMode] + T(' 走行中（レールを探しています）')
-      : manual != null ? `${ICON[runMode]} ${T('手動で運転中（{d}）', { d: T(W.side ? '横にスライド' : '上下にスライド') })}`
-      : `${ICON[runMode]} ${T('走行中（{d}）', { d: T(W.side ? '横から' : '正面から') })}`)
-    : T('線路を写してね（正面からでも横からでもOK）');
+  if (st.textContent !== sText) st.textContent = sText;
+  st.dataset.s = sKind;
+  if (phase === 'find') {
+    const ft = found ? T('このせんろに でんしゃを だすよ') : T('せんろを うつしてね');
+    if ($('findT').textContent !== ft) $('findT').textContent = ft;
+    $('placeBtn').disabled = !found;
+  }
   $('place').hidden = !!flat;                     // 床・机モードでは、場所の表示はいらない
   if (!flat) $('place').textContent = placeText(realMin);
-  showEta(now, walking || realSoon);
+  showEta(now, walking || realSoon || phase !== 'run');
 
   if (++fc >= 15) { fps = fc * 1000 / (now - ft); fc = 0; ft = now; }
   if (debug) drawDebug(lines, b, edges);
   window.__rail = { lines: lines.length, found: !!b, side: b && b.side, hgt: b && b.hgt };
 }
+
+/* =========================================================
+   画面の流れ：① start（はじめ）→ ② find（せんろをさがす）→ ③ run（はしってる）
+   ========================================================= */
+let phase = 'start', wantShot = false;
+function setPhase(p) {
+  phase = p;
+  $('findUI').hidden = p !== 'find'; $('runUI').hidden = p !== 'run';
+  $('reFind').hidden = !!flat;                     // 床・机は、タップで置きなおせる
+  $('chgSheet').hidden = $('shotSheet').hidden = true;
+  if (p !== 'find') { $('bubble').hidden = true; if (!debug) octx.clearRect(0, 0, ov.width, ov.height); }
+  if (p === 'run') { t0 = simMs; manual = null; vel = 0; hintT0 = null; }
+}
+$('findBack').onclick = () => location.reload();
+$('placeBtn').onclick = () => { if (!W.pos) return; setPhase('run'); anchor.visible = true; if (window.jatchuCount) jatchuCount('線路 → ここに だす'); };
+$('reFind').onclick = () => setPhase('find');
+// せんろの案内：見つけたレールを黄色の点線でなぞり、止まる所に「みつけた！」を出す
+function drawGuide(found) {
+  octx.clearRect(0, 0, ov.width, ov.height);
+  if (!found) { $('bubble').hidden = true; return; }
+  anchor.updateMatrixWorld(true);
+  const P = (x, z) => { const v = new THREE.Vector3(x, 0, z).applyMatrix4(anchor.matrixWorld).project(camera);
+    return v.z > 1 || v.z < -1 ? null : [(v.x + 1) / 2 * ov.width, (1 - v.y) / 2 * ov.height]; };
+  const [x0, x1] = W.side ? [-16, 16] : [1.5, 40], N = 48, half = RAIL_SPACING / 2;
+  const rails = [-half, half].map((z) => { const pts = []; for (let i = 0; i <= N; i++) { const q = P(x0 + (x1 - x0) * i / N, z); if (q) pts.push(q); } return pts; });
+  if (rails[0].length > 1 && rails[1].length > 1) {             // レールの間をうすい黄色でぬる
+    octx.fillStyle = 'rgba(255,210,60,.18)'; octx.beginPath();
+    rails[0].forEach(([x, y], i) => (i ? octx.lineTo(x, y) : octx.moveTo(x, y)));
+    [...rails[1]].reverse().forEach(([x, y]) => octx.lineTo(x, y)); octx.closePath(); octx.fill();
+  }
+  octx.save(); octx.lineCap = 'round'; octx.lineJoin = 'round';
+  for (const [w, col, dash] of [[9, 'rgba(30,36,48,.35)', [16, 12]], [5, '#FFD23C', [16, 12]]]) {
+    octx.lineWidth = w; octx.strokeStyle = col; octx.setLineDash(dash); octx.lineDashOffset = -performance.now() / 40;
+    for (const pts of rails) { if (pts.length < 2) continue; octx.beginPath(); pts.forEach(([x, y], i) => (i ? octx.lineTo(x, y) : octx.moveTo(x, y))); octx.stroke(); }
+  }
+  octx.restore();
+  const s = P(W.side ? 0 : STOP_AT, 0), b = $('bubble');
+  if (!s) { b.hidden = true; return; }
+  octx.fillStyle = '#FFD23C'; octx.strokeStyle = '#fff'; octx.lineWidth = 3;
+  octx.beginPath(); octx.arc(s[0], s[1], 8, 0, 7); octx.fill(); octx.stroke();
+  const r = ov.getBoundingClientRect();
+  const bx = Math.min(innerWidth - 90, Math.max(90, r.left + s[0])), by = Math.min(innerHeight - 230, Math.max(110, r.top + s[1] - 18));
+  b.style.transform = `translate(${bx}px, ${by}px) translate(-50%, -100%)`; b.hidden = false;
+}
+// 電車の上に名前をうかべる
+$('nameTag').textContent = tramName;
+function updateNameTag() {
+  const el = $('nameTag');
+  if (phase !== 'run' || !anchor.visible || !trainReady || runMode === 'gogo') { el.hidden = true; return; }
+  const v = new THREE.Vector3(train.position.x, runMode === 'robot' ? 7.8 : 4.4, 0).applyMatrix4(anchor.matrixWorld).project(camera);
+  if (v.z > 1 || Math.abs(v.x) > 1 || v.y > 1 || v.y < -0.4) { el.hidden = true; return; }
+  const r = glCanvas.getBoundingClientRect();
+  el.style.transform = `translate(${r.left + (v.x + 1) / 2 * r.width}px, ${r.top + (1 - v.y) / 2 * r.height}px) translate(-50%, -100%)`;
+  el.hidden = false;
+}
+// はやさ（ゆっくり・ふつう・はやい）
+$('speedSeg').addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  speedK = +b.dataset.k; document.querySelectorAll('#speedSeg button').forEach((x) => x.classList.toggle('on', x === b));
+});
+// 電車をかえる（自分の電車 ⇔ 変形ロボは、その場で切りかえ）
+$('chgModes').innerHTML = [...document.querySelectorAll('#runSel button')].map((b) => `<button data-run="${b.dataset.run}">${b.innerHTML}</button>`).join('');
+$('chgModes').hidden = $('chgModes').children.length < 2;
+$('chgModes').addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  runMode = b.dataset.run; store.set('jatchu_runmode', runMode); showRunMode(); t0 = simMs; manual = null; $('chgSheet').hidden = true;
+});
+$('chgBtn').onclick = () => { $('shotSheet').hidden = true; $('chgSheet').hidden = false; };
+$('chgClose').onclick = () => { $('chgSheet').hidden = true; };
+// 写真をとる：カメラの映像 ＋ 電車 ＋「AR合成画像」の表示（消せない）
+let shotBlob = null;
+$('shutter').onclick = () => { wantShot = true; };
+function takeShot() {
+  const vw = innerWidth, vh = innerHeight, k = Math.min(2, devicePixelRatio || 1);
+  const c = document.createElement('canvas'); c.width = Math.round(vw * k); c.height = Math.round(vh * k);
+  const g = c.getContext('2d'); g.scale(k, k);
+  const r = stage.getBoundingClientRect();
+  g.fillStyle = '#000'; g.fillRect(0, 0, vw, vh);
+  try { g.drawImage(source, r.left, r.top, r.width, r.height); } catch (e) {}
+  g.drawImage(glCanvas, r.left, r.top, r.width, r.height);
+  const txt = 'ジャッチュ｜' + T('rl.armark'), fs = Math.max(12, Math.round(vw * 0.034));
+  g.font = `700 ${fs}px "Zen Maru Gothic", "BIZ UDPGothic", sans-serif`;
+  const tw = g.measureText(txt).width, bh = fs * 1.9;
+  g.fillStyle = 'rgba(0,0,0,.6)'; g.beginPath(); g.roundRect(10, vh - bh - 10, tw + fs * 1.4, bh, bh / 2); g.fill();
+  g.fillStyle = '#fff'; g.textBaseline = 'middle'; g.fillText(txt, 10 + fs * 0.7, vh - 10 - bh / 2);
+  const f = $('flash'); f.classList.remove('go'); void f.offsetWidth; f.classList.add('go');
+  c.toBlob((blob) => {
+    if (!blob) return;
+    shotBlob = blob;
+    const old = $('shotImg').src; if (old.startsWith('blob:')) URL.revokeObjectURL(old);
+    $('shotImg').src = URL.createObjectURL(blob);
+    $('chgSheet').hidden = true; $('shotSheet').hidden = false;
+  }, 'image/jpeg', 0.9);
+  if (window.jatchuCount) jatchuCount('走らせる → 写真をとった');
+}
+$('shotClose').onclick = () => { $('shotSheet').hidden = true; };
+$('shotSave').onclick = async () => {
+  if (!shotBlob) return;
+  const name = 'jatchu-ar-' + new Date().toISOString().slice(0, 19).replace(/[-:T]/g, '') + '.jpg';
+  const file = new File([shotBlob], name, { type: 'image/jpeg' });
+  try {
+    if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: 'ジャッチュ' }); return; }
+  } catch (e) { if (e.name === 'AbortError') return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+};
 function placeText(realMin) {
   if (!geo) return T('📍 位置情報なし');
   if (!near) return T('📍 地図の範囲外');
@@ -1415,7 +1767,7 @@ const endDrag = (e) => {
 };
 stage.addEventListener('pointerup', endDrag, true);
 stage.addEventListener('pointercancel', endDrag, true);
-$('autoBtn').addEventListener('click', () => { manual = null; vel = 0; t0 = performance.now(); });
+$('autoBtn').addEventListener('click', () => { manual = null; vel = 0; t0 = simMs; });
 
 stage.addEventListener('pointerup', (e) => {
   if (flat) { if (srcW) placeFlat(e); return; }   // 平らな所モード：タップした所に置く
@@ -1440,7 +1792,8 @@ function setSource(el, w, h) {
   source = el; srcW = w; srcH = h;
   pw = PROC_W; ph = Math.round(PROC_W * srcH / srcW); proc.width = pw; proc.height = ph;
   layout(); $('start').hidden = true; $('dbgBtn').hidden = !params.has('debug'); $('dbg').hidden = !debug;
-  t0 = performance.now(); requestAnimationFrame(loop);
+  setPhase(flat || (params.has('fakepose') && !params.has('find')) ? 'run' : 'find');
+  requestAnimationFrame(loop);
 }
 async function startCamera(mode) {
   enableSensors(); useSensor = true;
@@ -1485,15 +1838,16 @@ $('plOk').onclick = () => { $('pledge').hidden = true; if (window.jatchuCount) j
 $('fileIn').onchange = (e) => { const f = e.target.files[0]; if (f) startFile(f); };
 
 function enableStart() {
-  $('camBtn').disabled = false; $('camBtn').textContent = T('📷 カメラで始める');
-  $('camBtn').onclick = () => openPledge('rail');
+  $('camBtn').disabled = false; $('camBtn').textContent = T('▶ スタート');
+  $('camBtn').onclick = () => openPledge(where);
   $('flatBtn').disabled = false; $('flatBtn').onclick = () => openPledge('flat');
 }
 // テスト用： ?img=画像のURL でその画像を使う
 if (params.get('img')) {
   const im = new Image(); im.crossOrigin = 'anonymous';
-  im.onload = () => { stage.appendChild(im); video.hidden = true; useSensor = false; debug = !params.has('flat'); setSource(im, im.naturalWidth, im.naturalHeight);
-    if (params.has('flat')) { setFlat(params.get('flat') === 'desk' ? 'desk' : 'floor'); $('flatBar').hidden = false; } };   // ?flat=1 で平らな所モードを試す
+  im.onload = () => { stage.appendChild(im); video.hidden = true; useSensor = false; debug = !params.has('flat') && params.has('debug');
+    if (params.has('flat')) { setFlat(params.get('flat') === 'desk' ? 'desk' : 'floor'); $('flatBar').hidden = false; }   // ?flat=1 で平らな所モードを試す
+    setSource(im, im.naturalWidth, im.naturalHeight); };   // ?flat=1 で平らな所モードを試す
   im.src = params.get('img');
 }
 </script>
