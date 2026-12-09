@@ -8,14 +8,14 @@
 <script src="guard.js"></script>  <!-- 公式の場所か・広告の言葉のチェック -->
 <script src="icons.js"></script>  <!-- 絵文字をジャッチュのアイコンにおきかえる -->
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&display=swap" rel="stylesheet">  <!-- アプリの文字（UDゴシック） -->
+<link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">  <!-- アプリの文字（丸ゴシック） -->
 <!-- ホーム画面に追加したとき、アプリのように開くための設定 -->
 <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#0b0b0c">
+<meta name="theme-color" content="#e6ebee">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="ジャッチュ">
 <link href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap" rel="stylesheet">
 <style>
@@ -120,8 +120,9 @@
   .ob .sub2[hidden]{display:none}
   button,input,select,textarea{font-family:inherit}
 </style>
+<link rel="stylesheet" href="theme.css">  <!-- 全ページ共通の見た目（白いパネル・丸ゴシック） -->
 </head>
-<body>
+<body class="pg-index">
 <div class="wrap">
 
   <div class="top">
@@ -145,7 +146,7 @@
   <section class="main">
     <a class="scene" href="maker.html" aria-label="電車をつくる">
       <svg viewBox="0 0 320 150" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="自分でデザインした電車">
-      <defs><pattern id="dots" width="6" height="6" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".8" fill="#20324f"/></pattern></defs>
+      <defs><pattern id="dots" width="6" height="6" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".8" fill="#d5dde3"/></pattern></defs>
       <rect width="320" height="150" fill="url(#dots)"/>
       <path d="M248 22 l3 -8 l3 8 l8 3 l-8 3 l-3 8 l-3 -8 l-8 -3z" fill="#ffe14d"/><path d="M60 18 l2 -5 l2 5 l5 2 l-5 2 l-2 5 l-2 -5 l-5 -2z" fill="#fff" opacity=".8"/>
       <line x1="0" y1="34" x2="320" y2="34" stroke="#3b4d6b" stroke-width="1.5"/>

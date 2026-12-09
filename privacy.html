@@ -8,13 +8,13 @@
 <script src="guard.js"></script>  <!-- 公式の場所か・広告の言葉のチェック -->
 <script src="icons.js"></script>  <!-- 絵文字をジャッチュのアイコンにおきかえる -->
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&display=swap" rel="stylesheet">  <!-- アプリの文字（UDゴシック） -->
+<link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">  <!-- アプリの文字（丸ゴシック） -->
 <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#0b0b0c">
+<meta name="theme-color" content="#e6ebee">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="ジャッチュ">
 <style>
   :root{ --bg:#0b0b0c; --amber:#ffb020; --white:#f4f1e8; --pink:#ff5a7a; }
@@ -52,8 +52,9 @@
   .jt-tabs a small{font-size:1em}
   button,input,select,textarea{font-family:inherit}
 </style>
+<link rel="stylesheet" href="theme.css">  <!-- 全ページ共通の見た目（白いパネル・丸ゴシック） -->
 </head>
-<body>
+<body class="pg-doc">
 <div class="wrap">
   <div class="top"><h1 data-i18n="pv.title">🛡 安全とプライバシー</h1><div id="langSw"></div></div>
 

@@ -1,0 +1,161 @@
+/* =========================================================
+   ジャッチュの見た目（全ページ共通）
+   UIモックに合わせる：白いパネルでひかえめに。強い色は「電車（赤）」と「線路の案内（黄）」だけ。
+   文字は丸ゴシック（Zen Maru Gothic）、角は大きく丸く。
+   各ページの <style> のあとに読みこむので、ここに書いたものが優先される。
+   色を変えたいときは、すぐ下の :root の色を書きかえる。
+   ========================================================= */
+:root {
+  --ink: #1E2430;          /* 文字（こい紺） */
+  --sub: #5d6676;          /* 小さい文字 */
+  --main: #E8473A;         /* 電車・ボタン（赤） */
+  --mainInk: #fff;
+  --rail: #FFD23C;         /* 線路の案内（黄） */
+  --panel: rgba(255,255,255,.9);
+  --line: rgba(30,36,48,.12);
+  --shadow: 0 6px 22px rgba(20,30,50,.12);
+  /* 前の色の名前も、新しい色にそろえる */
+  --amber: var(--main); --white: var(--ink); --pink: var(--main); --cyan: var(--ink);
+}
+html, body { background: #e6ebee; color: var(--ink);
+  font-family: "Zen Maru Gothic", "BIZ UDPGothic", "Hiragino Maru Gothic ProN", -apple-system, sans-serif; }
+body::before { content: ""; position: fixed; inset: -40px; z-index: -1; pointer-events: none; filter: blur(24px);   /* 町をぼかしたような背景 */
+  background:
+    radial-gradient(40% 30% at 18% 22%, rgba(255,214,170,.8), transparent 70%),
+    radial-gradient(35% 28% at 86% 14%, rgba(170,200,225,.85), transparent 70%),
+    linear-gradient(180deg, #dbe7ef 0%, #eef0ea 55%, #dcd7ce 100%); }
+button, input, select, textarea { font-family: inherit; }
+
+/* ---- 下のタブ ---- */
+.jt-tabs { background: rgba(255,255,255,.94) !important; border-top: 1px solid var(--line) !important; }
+.jt-tabs a { color: #8a909c !important; font-family: inherit !important; }
+.jt-tabs a.on { color: var(--main) !important; }
+.jt-tabs a span { filter: none !important; opacity: .8; }
+
+
+/* =========================================================
+   ホーム（index.html）
+   ========================================================= */
+.pg-index .top .brand { font-family: inherit; color: var(--ink); text-shadow: none; font-weight: 900; letter-spacing: .04em; }
+.pg-index .help { background: var(--panel); color: var(--ink); border: 0; box-shadow: var(--shadow); }
+.pg-index .scene { background: var(--panel); border: 0; border-radius: 26px; box-shadow: var(--shadow); }
+.pg-index .main h1 em { color: var(--main); }
+.pg-index .main p { color: var(--sub); }
+.pg-index .cta { background: var(--main); color: var(--mainInk); box-shadow: 0 8px 22px rgba(232,71,58,.28); }
+.pg-index .cta2 { background: var(--panel); color: var(--ink); border: 0; box-shadow: var(--shadow); }
+.pg-index .step { background: var(--panel); border: 0; border-radius: 20px; box-shadow: var(--shadow); }
+.pg-index .step .n { background: var(--ink); color: #fff; }
+.pg-index .step .soon { background: rgba(30,36,48,.08); color: var(--sub); }
+.pg-index h2 { color: var(--sub); }
+.pg-index .install { background: var(--panel); border: 0; border-radius: 20px; box-shadow: var(--shadow); }
+.pg-index .install b { color: var(--main); }
+.pg-index .install .x { color: var(--sub); }
+.pg-index .install button.add { background: var(--main); color: var(--mainInk); }
+.pg-index footer, .pg-index footer a { color: var(--sub) !important; }
+.pg-index .tag { background: rgba(255,210,60,.35); color: var(--ink); }
+/* はじめての案内 */
+.pg-index .ob { background: #eef1f2; }
+.pg-index .ob .skip { color: var(--sub); }
+.pg-index .ob .pic { border: 0; border-radius: 26px; box-shadow: var(--shadow); }
+.pg-index .ob .no { background: var(--ink); color: #fff; }
+.pg-index .ob h2 { color: var(--ink); }
+.pg-index .ob p { color: var(--sub); }
+.pg-index .ob .safe { background: #fdeceA; border: 0; color: #9b2c22; }
+.pg-index .ob .dots i { background: rgba(30,36,48,.18); }
+.pg-index .ob .dots i.on { background: var(--ink); }
+.pg-index .ob .go { background: var(--main); color: var(--mainInk); }
+.pg-index .ob .sub2 { color: var(--ink); border-color: rgba(30,36,48,.25) !important; }
+
+/* =========================================================
+   つくる（maker.html）
+   ========================================================= */
+.pg-maker { background: transparent; }
+.pg-maker .viewer { background: linear-gradient(180deg, #dbe7ef, #eef0ea); box-shadow: 0 4px 16px rgba(20,30,50,.1); }
+.pg-maker .back { font-family: inherit; font-weight: 700; color: var(--ink); background: var(--panel); border-radius: 999px; box-shadow: var(--shadow); }
+.pg-maker .ttl { background: var(--panel); color: var(--sub); border-radius: 999px; padding: 6px 12px; }
+.pg-maker .ttl.badge { color: var(--ink); font-weight: 900; }
+.pg-maker .ar-btn { background: var(--main); box-shadow: 0 6px 18px rgba(232,71,58,.3); font-weight: 900; }
+.pg-maker .sec { background: var(--panel); border: 0; border-radius: 24px; padding: 16px; margin: 12px 0; box-shadow: var(--shadow); }
+.pg-maker .sec h2 { font-weight: 900; font-size: 16px; }
+.pg-maker .sec h2 small, .pg-maker .hint, .pg-maker label.small { color: var(--sub); }
+.pg-maker .opt, .pg-maker .tool { border-radius: 14px; }
+.pg-maker .opt.on, .pg-maker .tool.on { background: var(--ink); border-color: var(--ink); }
+.pg-maker input[type=text] { border-radius: 14px; }
+.pg-maker .file { border-radius: 14px; }
+.pg-maker .views button { border-radius: 999px; }
+.pg-maker .edbtns button { border-radius: 999px; }
+.pg-maker .edwrap { border-radius: 16px; border-color: var(--ink); }
+.pg-maker .stk button { border-radius: 14px; }
+.pg-maker .startbar { background: rgba(255,210,60,.28); color: var(--ink); border-radius: 18px; }
+.pg-maker .startbar small { color: var(--sub); }
+.pg-maker .startbar .newbtn { background: var(--main); color: var(--mainInk); }
+.pg-maker .startbar button { border-color: rgba(30,36,48,.2); color: var(--ink); }
+.pg-maker .rider { border-radius: 16px; }
+.pg-maker .rider.on { border-color: var(--main); box-shadow: none; }
+.pg-maker .linkbtn { color: var(--main); }
+.pg-maker .selbox { border-radius: 14px; }
+.pg-maker .dock { background: rgba(255,255,255,.94); border-top: 1px solid var(--line); }
+.pg-maker .dock button { border-radius: 999px; border-color: rgba(30,36,48,.25); font-weight: 900; }
+.pg-maker .dock .go button.post { background: var(--main); border-color: var(--main); color: var(--mainInk); }
+.pg-maker .txtNg { background: #fdecea; border: 0; color: #9b2c22; }
+
+/* =========================================================
+   じぶんの電車（mine.html）
+   ========================================================= */
+.pg-mine .sub { color: var(--sub); }
+.pg-mine .stage { margin: 0 14px; border-radius: 26px; background: #dbe7ef; box-shadow: var(--shadow); }
+.pg-mine .hint { background: var(--rail); color: var(--ink); }
+.pg-mine .meter { background: var(--panel); color: var(--ink); }
+.pg-mine .meter i { background: rgba(30,36,48,.12); }
+.pg-mine .meter b { background: linear-gradient(90deg, var(--rail), var(--main)); }
+.pg-mine .wm { color: #fff; opacity: .9; }
+.pg-mine .toast { background: var(--main); }
+.pg-mine .make { background: var(--main); color: var(--mainInk); box-shadow: 0 8px 22px rgba(232,71,58,.28); }
+.pg-mine h2 { color: var(--sub); }
+.pg-mine .rank { border: 0; border-radius: 22px; box-shadow: var(--shadow); }
+.pg-mine .ri { background: var(--panel); color: var(--ink); border-top: 1px solid var(--line); }
+.pg-mine .ri .no { color: var(--sub); }
+.pg-mine .ri .nm small { color: var(--sub); }
+.pg-mine .ri .lk { color: var(--main); }
+.pg-mine .note, .pg-mine .note a { color: var(--sub) !important; }
+.pg-mine .empty { background: var(--panel); border: 0; color: var(--ink); border-radius: 18px; box-shadow: var(--shadow); }
+.pg-mine .sheet { background: rgba(30,36,48,.35); }
+.pg-mine .panel { background: #fff; color: var(--ink); border-radius: 26px 26px 0 0; }
+.pg-mine .panel .bar { background: rgba(30,36,48,.18); }
+.pg-mine .panel canvas { background: #dbe7ef; border-radius: 16px; }
+.pg-mine .ph small { color: var(--sub); }
+.pg-mine .acts .run { background: var(--main); color: var(--mainInk); }
+.pg-mine .acts .edit { color: var(--ink); border-color: rgba(30,36,48,.25); }
+.pg-mine .acts .del { color: #c0392b; border-color: rgba(192,57,43,.3); }
+.pg-mine .close { color: var(--ink); border-color: rgba(30,36,48,.2); }
+
+/* =========================================================
+   安全とプライバシー・利用規約（privacy.html / terms.html）
+   ========================================================= */
+.pg-doc .lead { color: var(--sub); }
+.pg-doc h2 { color: var(--ink); font-weight: 900; }
+.pg-doc .box { background: var(--panel); border: 0; border-radius: 20px; box-shadow: var(--shadow); }
+.pg-doc .box.warn { background: #fdecea; color: #5a1c16; }
+.pg-doc th { color: var(--ink); }
+.pg-doc td { color: var(--sub); }
+.pg-doc th, .pg-doc td { border-top-color: var(--line); }
+.pg-doc .ok { color: #1e9e5a; }
+.pg-doc .ng li::marker { color: var(--main); }
+.pg-doc button.del { border-color: var(--main); color: var(--main); }
+.pg-doc .small { color: var(--sub); }
+.pg-doc a { color: var(--ink); }
+
+/* =========================================================
+   キャラを作る（chara.html ＋ editor.css）
+   ========================================================= */
+.pg-chara { background: #e6ebee; color: var(--ink); }
+.pg-chara .page-header { background: rgba(255,255,255,.94); border-bottom: 1px solid var(--line); }
+.pg-chara .back-link { color: var(--ink); font-weight: 700; }
+.pg-chara .page-title { font-weight: 900; }
+.pg-chara .header-action { color: var(--main); }
+.pg-chara .preview-container { background: linear-gradient(180deg, #dbe7ef, #eef0ea); }
+.pg-chara .model-chip { border-color: var(--line); color: var(--ink); }
+.pg-chara .model-chip.active { background: var(--ink); border-color: var(--ink); color: #fff; }
+.pg-chara .btn-primary { background: var(--main) !important; border-color: var(--main) !important; color: var(--mainInk) !important; border-radius: 999px; font-weight: 900; }
+.pg-chara .name-input { border-radius: 14px; }
+.pg-chara .name-input:focus { border-color: var(--ink); }

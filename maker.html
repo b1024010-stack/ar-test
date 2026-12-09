@@ -8,14 +8,14 @@
 <script src="guard.js"></script>  <!-- 公式の場所か・広告の言葉のチェック -->
 <script src="icons.js"></script>  <!-- 絵文字をジャッチュのアイコンにおきかえる -->
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&display=swap" rel="stylesheet">  <!-- アプリの文字（UDゴシック） -->
+<link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">  <!-- アプリの文字（丸ゴシック） -->
 <!-- ホーム画面に追加したとき、アプリのように開くための設定 -->
 <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#0b0b0c">
+<meta name="theme-color" content="#e6ebee">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="ジャッチュ">
 
   <script type="module"
@@ -129,8 +129,9 @@
   [aria-invalid="true"]{outline:2px solid #ff5a7a}
   button,input,select,textarea{font-family:inherit}
 </style>
+<link rel="stylesheet" href="theme.css">  <!-- 全ページ共通の見た目（白いパネル・丸ゴシック） -->
 </head>
-<body>
+<body class="pg-maker">
 
 <div class="viewer">
   <model-viewer id="mv" loading="eager"
@@ -140,7 +141,7 @@
     camera-controls touch-action="pan-y" camera-orbit="20deg 62deg auto"
     autoplay animation-name="Loop" shadow-intensity="1">
     <div class="top">
-      <span class="ttl" style="background:#0b0b0c;color:#ffb020" data-i18n="mk.badge">🎨 電車を作る</span>
+      <span class="ttl badge" data-i18n="mk.badge">🎨 電車を作る</span>
       <span class="ttl" id="ttl">自分の電車</span>
     </div>
     <button slot="ar-button" class="ar-btn" data-i18n="mk.ar">📷 ARで走らせる</button>

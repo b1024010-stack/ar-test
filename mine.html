@@ -8,14 +8,14 @@
 <script src="guard.js"></script>  <!-- 公式の場所か・広告の言葉のチェック -->
 <script src="icons.js"></script>  <!-- 絵文字をジャッチュのアイコンにおきかえる -->
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&display=swap" rel="stylesheet">  <!-- アプリの文字（UDゴシック） -->
+<link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">  <!-- アプリの文字（丸ゴシック） -->
 <!-- ホーム画面に追加したとき、アプリのように開くための設定 -->
 <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#0b0b0c">
+<meta name="theme-color" content="#e6ebee">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="ジャッチュ">
 <link href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap" rel="stylesheet">
 <style>
@@ -86,8 +86,9 @@
   .jt-tabs a small{font-size:1em}
   button,input,select,textarea{font-family:inherit}
 </style>
+<link rel="stylesheet" href="theme.css">  <!-- 全ページ共通の見た目（白いパネル・丸ゴシック） -->
 </head>
-<body>
+<body class="pg-mine">
 <div class="wrap">
   <div class="pad">
     <div class="top"><h1 data-i18n="my.title">🚃 自分の電車</h1><div id="langSw"></div></div>
@@ -208,35 +209,37 @@ let off = -CW * 0.6, v = V0(), dragging = null, lastTime = performance.now(), bg
 // 町並み（遠くの建物）
 const town = Array.from({ length: 40 }, (_, i) => ({ w: 30 + (i * 37) % 50, h: 30 + (i * 53) % 70, win: (i * 7) % 3 }));
 function drawScene(){
-  g.fillStyle = "#101a2e"; g.fillRect(0, 0, CW, CH);
-  // 星
-  g.fillStyle = "rgba(255,255,255,.5)";
-  for (let i = 0; i < 30; i++){ const x = ((i * 97) - bgOff * 0.05) % CW; g.fillRect((x + CW) % CW, (i * 53) % (CH * 0.35), 1.5, 1.5); }
+  const sky = g.createLinearGradient(0, 0, 0, CH); sky.addColorStop(0, "#cfe1ee"); sky.addColorStop(1, "#eef0ea");
+  g.fillStyle = sky; g.fillRect(0, 0, CW, CH);
+  // 雲
+  g.fillStyle = "rgba(255,255,255,.75)";
+  for (let i = 0; i < 6; i++){ const x = ((i * 233) - bgOff * 0.04) % (CW + 160); const cx = (x + CW + 160) % (CW + 160) - 80, cy = 18 + (i * 37) % (CH * 0.25);
+    g.beginPath(); g.ellipse(cx, cy, 46, 12, 0, 0, 7); g.ellipse(cx + 24, cy - 7, 26, 11, 0, 0, 7); g.fill(); }
   // 町並み（ゆっくり動く）
   const baseY = CH * 0.72; let x = -((bgOff * 0.35) % 2200);
   for (let k = 0; x < CW; k++){
     const b = town[k % town.length];
-    g.fillStyle = "#1a2742"; g.fillRect(x, baseY - b.h, b.w, b.h);
-    g.fillStyle = "rgba(255,214,102,.55)";
+    g.fillStyle = ["#c9d3dd", "#d9d2c7", "#c4cdd2"][k % 3]; g.fillRect(x, baseY - b.h, b.w, b.h);
+    g.fillStyle = "rgba(255,255,255,.65)";
     for (let yy = baseY - b.h + 8; yy < baseY - 8; yy += 12) for (let xx = x + 6; xx < x + b.w - 6; xx += 10) if (((xx + yy) | 0) % (b.win + 3) === 0) g.fillRect(xx, yy, 4, 5);
     x += b.w + 6;
   }
   // 架線と電柱
   const wireY = CH * 0.1;
-  g.strokeStyle = "#3b4d6b"; g.lineWidth = 1.5; g.beginPath(); g.moveTo(0, wireY); g.lineTo(CW, wireY); g.stroke();
-  g.fillStyle = "#2c3a55";
+  g.strokeStyle = "#8a95a5"; g.lineWidth = 1.5; g.beginPath(); g.moveTo(0, wireY); g.lineTo(CW, wireY); g.stroke();
+  g.fillStyle = "#a3acb8";
   for (let p = -((bgOff) % 260); p < CW; p += 260) g.fillRect(p, wireY - 6, 5, CH * 0.78);
   // 線路
   const railY = CH * 0.9;
-  g.fillStyle = "#26324a"; g.fillRect(0, railY, CW, CH - railY);
-  g.fillStyle = "#4b5872"; for (let p = -((bgOff) % 22); p < CW; p += 22) g.fillRect(p, railY + 4, 12, 5);
-  g.fillStyle = "#9aa6b8"; g.fillRect(0, railY, CW, 3);
+  g.fillStyle = "#b9b3a8"; g.fillRect(0, railY, CW, CH - railY);
+  g.fillStyle = "#8f887d"; for (let p = -((bgOff) % 22); p < CW; p += 22) g.fillRect(p, railY + 4, 12, 5);
+  g.fillStyle = "#6f7782"; g.fillRect(0, railY, CW, 3);
   return { wireY, railY };
 }
 // 速いときの線（ポケカのパックを開けるときのような、勢いの演出）
 function speedLines(){
   const s = Math.min(1, Math.max(0, (Math.abs(v) - V0() * 2) / (V0() * 10))); if (!s) return;
-  g.strokeStyle = `rgba(255,255,255,${0.35 * s})`; g.lineWidth = 2;
+  g.strokeStyle = `rgba(30,36,48,${0.22 * s})`; g.lineWidth = 2;
   for (let i = 0; i < 14; i++){ const y = (i * 37 + (performance.now() / 7) % 37) % CH, len = 40 + 120 * s; const x = (i * 131 + performance.now() * 0.9) % (CW + len) - len;
     g.beginPath(); g.moveTo(x, y); g.lineTo(x + len, y); g.stroke(); }
 }
@@ -304,7 +307,7 @@ let cur = null;
 function openSheet(t){
   cur = t; $("sheet").hidden = false;
   const big = $("big"), bg = big.getContext("2d");
-  bg.fillStyle = "#101a2e"; bg.fillRect(0, 0, big.width, big.height);
+  bg.fillStyle = "#dbe7ef"; bg.fillRect(0, 0, big.width, big.height);
   bg.fillStyle = "#9aa6b8"; bg.fillRect(0, 270, big.width, 3);
   bg.strokeStyle = "#3b4d6b"; bg.beginPath(); bg.moveTo(0, 28); bg.lineTo(big.width, 28); bg.stroke();
   const draw = () => drawTram(bg, t, 30, 270, big.width - 60, 28);

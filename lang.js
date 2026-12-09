@@ -493,8 +493,8 @@
   }
   // ボタンの見た目（どのページでも同じ）
   const css = document.createElement("style");
-  css.textContent = `.jl-wrap{display:inline-flex;align-items:center;gap:4px;min-height:36px;padding:0 4px 0 10px;border:1px solid #3a3a3d;
-    border-radius:18px;background:#141417;color:#f4f1e8;font:13px -apple-system,"Hiragino Sans",sans-serif;cursor:pointer}
+  css.textContent = `.jl-wrap{display:inline-flex;align-items:center;gap:4px;min-height:36px;padding:0 4px 0 10px;border:0;
+    border-radius:18px;background:rgba(255,255,255,.9);color:#1E2430;font:700 13px "Zen Maru Gothic",-apple-system,"Hiragino Sans",sans-serif;cursor:pointer;box-shadow:0 4px 14px rgba(20,30,50,.12)}
     .jl-ic{font-size:15px}.jl-sel{appearance:none;-webkit-appearance:none;border:0;background:transparent;color:inherit;font:inherit;
     padding:6px 8px 6px 0;cursor:pointer;outline:none}.jl-sel option{color:#111}`;
   document.head.appendChild(css);
