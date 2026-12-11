@@ -34,6 +34,8 @@
     .back { flex:none; display:inline-flex; align-items:center; min-height:40px; font-family:"DotGothic16",monospace; font-size:15px;
             text-decoration:none; color:var(--amber); background:#0b0b0c; padding:0 12px; border-radius:8px; }
     .ttl { min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-size:13px; color:#555; background:rgba(255,255,255,.8); padding:4px 8px; border-radius:4px; }
+    .arHint { position:absolute; bottom:74px; left:50%; transform:translateX(-50%); padding:8px 16px; border-radius:999px; background:#FFD23C; color:#1E2430; font-size:14px; font-weight:700; white-space:nowrap; box-shadow:0 4px 14px rgba(0,0,0,.2); pointer-events:none; animation:arbob 1.2s ease-in-out infinite; }
+    @keyframes arbob { 50% { transform:translate(-50%, -6px); } }
     .ar-btn { position:absolute; bottom:12px; left:50%; transform:translateX(-50%); min-height:50px; padding:0 26px;
               border:none; border-radius:25px; background:#1a73e8; color:#fff; font-size:17px; font-weight:700; white-space:nowrap;
               box-shadow:0 4px 14px rgba(26,115,232,.35); }
@@ -146,6 +148,7 @@
     </div>
     <button slot="ar-button" class="ar-btn" data-i18n="mk.ar">📷 ARで走らせる</button>
     <button class="ar-btn" id="iosAr" hidden data-i18n="mk.ar">📷 ARで走らせる</button>
+    <div class="arHint" id="arHint" hidden data-i18n="mk.arhint">👇 このボタンで、電車のまわりを歩いて見られるよ</div>
   </model-viewer>
 </div>
 
@@ -844,7 +847,9 @@ loadDesign();
 </script>
 <script>
   // ARを始めた数（じぶんの電車）
-  document.querySelectorAll(".ar-btn").forEach(b => b.addEventListener("click", () => jatchuCount("AR開始 → じぶんの電車")));
+  document.querySelectorAll(".ar-btn").forEach(b => b.addEventListener("click", () => { jatchuCount("AR開始 → じぶんの電車"); $("arHint").hidden = true; }));
+// 「走らせる」の「まわりから見る」から来たとき：ARボタンの場所を知らせる（ARはボタンを押したときしか始められない）
+if (params.has("ar")) { $("arHint").hidden = false; scrollTo(0, 0); setTimeout(() => { $("arHint").hidden = true; }, 12000); }
 </script>
 </body>
 </html>

@@ -237,6 +237,8 @@
   #flatBar button { color: var(--ink); }
   #flatBar button.on { background: var(--main); color: var(--mainInk); }
   #flatBar .hadj { color: var(--ink); white-space: nowrap; }
+  #flatBar { max-width: calc(100vw - 24px); left: 0; right: 0; margin: 0 auto; width: fit-content; transform: none; }
+  #flatBar .around { display: flex; align-items: center; min-height: 40px; padding: 0 14px; border-radius: 999px; background: var(--ink); color: #fff; font-size: 14px; font-weight: 700; text-decoration: none; white-space: nowrap; }
   #flatBar:not([hidden]) ~ #eta { top: calc(162px + env(safe-area-inset-top)); }
   #flatBar:not([hidden]) ~ #msg2 { top: calc(212px + env(safe-area-inset-top)); }
   #autoBtn, #dragHint { bottom: calc(188px + env(safe-area-inset-bottom)); }
@@ -327,7 +329,7 @@
   <div id="permNote" hidden></div>
   <div id="danger" hidden role="alert"><div class="ic">⚠</div><b data-i18n="dg.t">線路の中、または線路の近くにいます</b><div data-i18n-html="dg.m">ARを止めました。<br>すぐに歩道まで下がってください。</div></div>
   <div id="wm"><img src="icon-192.png" alt="">ジャッチュ<span class="sep">｜</span><span data-i18n="rl.armark">AR合成画像・実際の電車ではありません</span></div>
-  <div id="flatBar" hidden><button data-f="floor" class="on" data-i18n="rl.floor">床</button><button data-f="desk" data-i18n="rl.desk">机</button><label class="hadj"><span data-i18n="rl.hadj">高さあわせ</span><input type="range" id="flatH" min="0" max="100" value="50"></label></div>
+  <div id="flatBar" hidden><button data-f="floor" class="on" data-i18n="rl.floor">床</button><button data-f="desk" data-i18n="rl.desk">机</button><a id="aroundBtn" class="around" href="maker.html" data-i18n="rl.around">👀 まわりから見る</a><label class="hadj"><span data-i18n="rl.hadj">高さあわせ</span><input type="range" id="flatH" min="0" max="100" value="50"></label></div>
   <div id="msg2" aria-live="polite"></div>
   <div id="eta" hidden></div>
   <div id="dragHint" hidden data-i18n="rl.drag">👆 なぞると電車を動かせるよ</div>
@@ -1635,6 +1637,9 @@ function drawGuide(found) {
 }
 // 電車の上に名前をうかべる
 $('nameTag').textContent = tramName;
+// 床・机で「まわりから見る」：スマホの本物のAR（「作る」のARボタン）なら、電車のまわりを歩いて見られる
+$('aroundBtn').href = 'maker.html?ar=1' + (design ? '&id=' + encodeURIComponent(design.id) : '');
+$('aroundBtn').addEventListener('click', () => { if (window.jatchuCount) jatchuCount('床・机 → まわりから見る'); });
 function updateNameTag() {
   const el = $('nameTag');
   if (phase !== 'run' || !anchor.visible || !trainReady || runMode === 'gogo') { el.hidden = true; return; }
