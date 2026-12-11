@@ -236,7 +236,7 @@
   #flatBar { top: calc(62px + env(safe-area-inset-top)); background: var(--panel); }
   #flatBar button { color: var(--ink); }
   #flatBar button.on { background: var(--main); color: var(--mainInk); }
-  #flatBar .hadj { color: var(--ink); }
+  #flatBar .hadj { color: var(--ink); white-space: nowrap; }
   #flatBar:not([hidden]) ~ #eta { top: calc(162px + env(safe-area-inset-top)); }
   #flatBar:not([hidden]) ~ #msg2 { top: calc(212px + env(safe-area-inset-top)); }
   #autoBtn, #dragHint { bottom: calc(188px + env(safe-area-inset-bottom)); }
@@ -1027,6 +1027,7 @@ function onMotion(e) {
 }
 function updateWalk(now) {
   if (!useSensor) return false;
+  if (flat) { walk.on = false; return false; }   // 床・机モードでは、歩きの判定はしない（線路の近くで暗くする機能は残す）
   let sd = 0;
   if (walk.buf.length > 10) {
     const m = walk.buf.reduce((s, v) => s + v[1], 0) / walk.buf.length;
@@ -1640,7 +1641,12 @@ function updateNameTag() {
   const v = new THREE.Vector3(train.position.x, runMode === 'robot' ? 7.8 : 4.4, 0).applyMatrix4(anchor.matrixWorld).project(camera);
   if (v.z > 1 || Math.abs(v.x) > 1 || v.y > 1 || v.y < -0.4) { el.hidden = true; return; }
   const r = glCanvas.getBoundingClientRect();
-  el.style.transform = `translate(${r.left + (v.x + 1) / 2 * r.width}px, ${r.top + (1 - v.y) / 2 * r.height}px) translate(-50%, -100%)`;
+  const sx = r.left + (v.x + 1) / 2 * r.width, sy = r.top + (1 - v.y) / 2 * r.height;
+  // 上のボタンやカウントダウンと重なるときは、名前を出さない（画面がごちゃごちゃしないように）
+  let topUI = 0;
+  for (const id of ['status', 'flatBar', 'eta', 'place']) { const e = $(id); if (e.hidden) continue; const rc = e.getBoundingClientRect(); if (rc.height > 0) topUI = Math.max(topUI, rc.bottom); }
+  if (sy - 34 < topUI + 6) { el.hidden = true; return; }
+  el.style.transform = `translate(${sx}px, ${sy}px) translate(-50%, -100%)`;
   el.hidden = false;
 }
 // はやさ（ゆっくり・ふつう・はやい）
