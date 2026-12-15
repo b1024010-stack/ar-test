@@ -277,6 +277,12 @@
   .chgModes button { min-height: 52px; border: 3px solid transparent; border-radius: 16px; background: rgba(30,36,48,.06); color: var(--ink); font-size: 15px; font-weight: 900; cursor: pointer; }
   .chgModes button.on { border-color: var(--main); }
   #chgSheet .picks { margin: 0; padding: 0; }
+  .walkSet { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border-radius: 16px; background: rgba(30,36,48,.06); }
+  .walkSet h3 { text-align: left !important; font-size: 15px !important; }
+  .wsRow { display: flex; align-items: center; gap: 10px; min-height: 40px; font-size: 15px; font-weight: 700; }
+  .wsRow input[type=checkbox] { width: 22px; height: 22px; accent-color: var(--main); }
+  .wsRow input[type=range] { flex: 1; accent-color: var(--main); }
+  .wsRow b { min-width: 48px; text-align: right; }
   #chgSheet .picks a.on { border-color: var(--main); }
   #shotImg { width: 100%; max-height: 50vh; object-fit: contain; border-radius: 14px; background: #000; }
   #shotSheet .btn, #chgSheet .btn { width: 100%; margin: 0; min-height: 50px; font-size: 17px; }
@@ -412,9 +418,14 @@
       </div>
     </div>
     <div id="chgSheet" class="panel" hidden>
-      <h3 data-i18n="rl.chg">電車をかえる</h3>
+      <h3 data-i18n="rl.chg2">電車とキャラ</h3>
       <div class="chgModes" id="chgModes"></div>
       <div class="picks" id="picks" hidden></div>
+      <div class="walkSet" id="walkSet" hidden>
+        <h3 data-i18n="rl.ws.t">🧑 作ったキャラ</h3>
+        <label class="wsRow"><input type="checkbox" id="walkChk2"> <span data-i18n="rl.ws.on">地面を歩かせる</span></label>
+        <label class="wsRow"><span data-i18n="rl.ws.size">大きさ</span><input type="range" id="walkSize" min="50" max="400" step="10" value="200"><b id="walkSizeV">200%</b></label>
+      </div>
       <a class="btn sec" href="rail.html" data-i18n="rl.other">ほかの電車をえらぶ</a>
       <button class="btn sec" id="chgClose" data-i18n="ph.close">閉じる</button>
     </div>
@@ -813,13 +824,20 @@ async function addRider(tram) {
 const walkGroup = new THREE.Group(); anchor.add(walkGroup);
 const walkers = [];
 let walkOn = store.get('jatchu_walk') !== '0';
-$('walkChk').checked = walkOn;
-$('walkChk').onchange = () => { walkOn = $('walkChk').checked; store.set('jatchu_walk', walkOn ? '1' : '0'); };
+$('walkChk').checked = $('walkChk2').checked = walkOn;
+const setWalkOn = (v) => { walkOn = v; $('walkChk').checked = $('walkChk2').checked = v; store.set('jatchu_walk', v ? '1' : '0'); };
+$('walkChk').onchange = () => setWalkOn($('walkChk').checked);
+$('walkChk2').onchange = () => setWalkOn($('walkChk2').checked);
+// キャラの大きさ（1 = 人 1.55m・犬猫 0.5m の実物大）。床・机では電車が小さいので、大きめにすると見やすい
+let walkSize = Math.min(4, Math.max(0.5, +(store.get('jatchu_walk_size') || 2)));
+const showWalkSize = () => { $('walkSize').value = Math.round(walkSize * 100); $('walkSizeV').textContent = Math.round(walkSize * 100) + '%'; };
+showWalkSize();
+$('walkSize').oninput = () => { walkSize = $('walkSize').value / 100; showWalkSize(); store.set('jatchu_walk_size', walkSize.toFixed(2)); };
 async function setupWalkers() {
   if (!window.DesignStore || !window.modelsReady) return;
   const list = DesignStore.mine().slice(0, 4);
   if (!list.length) return;
-  $('walkOpt').hidden = false;
+  $('walkOpt').hidden = false; $('walkSet').hidden = false;
   try {
     const MODELS = await window.modelsReady;
     for (const [i, rec] of list.entries()) {
@@ -858,15 +876,15 @@ function updateWalkers(now, dt) {
       if (Math.random() < dt * 0.07) w.pause = 1 + Math.random() * 2.5;   // ときどき立ち止まる
       w.phase += dt * w.speed * (w.pet ? 9 : 6);
     } else w.pause -= dt;
-    const z = side * (lane0 + w.lane);
-    w.g.position.set(w.x, 0, z);
+    const z = side * (lane0 + w.lane * walkSize + (walkSize - 1) * 0.8);   // 大きくしたら、そのぶん線路から離れて歩く
+    w.g.position.set(w.x, 0, z); w.g.scale.setScalar(walkSize);
     // 歩くときは進む方、止まったときはこちら（カメラ）を向く（キャラは +Z が前）
     const want = walking ? (w.dir > 0 ? Math.PI / 2 : -Math.PI / 2) : Math.atan2(_camL.x - w.x, _camL.z - z);
     w.yaw += Math.atan2(Math.sin(want - w.yaw), Math.cos(want - w.yaw)) * Math.min(1, dt * 6);
     w.g.rotation.y = w.yaw;
     // ぴょこぴょこ歩く（上下にはねて、左右にゆれる）
     const k = walking ? 1 : 0;
-    w.bob.position.y = k * Math.abs(Math.sin(w.phase)) * w.h * 0.04;
+    w.bob.position.y = k * Math.abs(Math.sin(w.phase)) * w.h * 0.04;   // （大きさは w.g でかける）
     w.bob.rotation.z = k * Math.sin(w.phase) * 0.07;
     w.bob.rotation.x = k * 0.04;
   }
