@@ -299,6 +299,7 @@
   <button class="tb" id="dbgBtn" hidden>DEBUG</button>
   <div id="dbg" hidden>
     <label>焦点 <input id="focal" type="range" min="50" max="130" value="80"><span id="focalV">0.80</span></label>
+    <label>電車の大きさ <input id="tsize" type="range" min="60" max="110" value="100"><span id="tsizeV">100%</span></label>
     <label>線の感度 <input id="sens" type="range" min="10" max="80" value="35"><span id="sensV">35</span></label>
     <label>傾き（動画用） <input id="pitch" type="range" min="0" max="60" value="20"><span id="pitchV">20°</span></label>
     <div id="info"></div>
@@ -563,6 +564,11 @@ $('gogoIn').onchange = async (e) => {
 
 let focalRatio = +(params.get('f') || store.get('railFocal') || 0.8);
 let sens = +(store.get('railSens') || 35);
+// 線路で走らせるときの電車の大きさ（1 = モデルのまま。実物より大きく感じるときに小さくする）
+const TRAM_SIZE = 1.0;
+let tramSize = +(params.get('size') || store.get('railTramSize') || TRAM_SIZE);
+$('tsize').value = Math.round(tramSize * 100); $('tsizeV').textContent = Math.round(tramSize * 100) + '%';
+$('tsize').oninput = () => { tramSize = $('tsize').value / 100; $('tsizeV').textContent = $('tsize').value + '%'; store.set('railTramSize', tramSize); };
 $('focal').value = Math.round(focalRatio * 100); $('focalV').textContent = focalRatio.toFixed(2);
 $('sens').value = sens; $('sensV').textContent = sens;
 $('focal').oninput = () => { focalRatio = $('focal').value / 100; $('focalV').textContent = focalRatio.toFixed(2); store.set('railFocal', focalRatio); updateCamera(); };
@@ -1554,7 +1560,7 @@ function loop(now) {
   // ② せんろをさがす：見つけても、まだ電車は出さない（「ここに だす！」で出す）
   const found = !!W.pos && !walking && !inDanger && !realSoon;
   if (phase === 'find') { anchor.visible = false; t0 = simMs; manual = null; }
-  if (trainReady) train.position.set(trainPosNow(now), 0, 0);
+  if (trainReady) { train.position.set(trainPosNow(now), 0, 0); train.scale.setScalar(flat ? 1 : tramSize); }
   $('autoBtn').hidden = manual == null || !anchor.visible || phase !== 'run';
   if (anchor.visible && hintT0 == null) hintT0 = now;
   $('dragHint').hidden = !(phase === 'run' && anchor.visible && manual == null && !hintDone && now - hintT0 < 9000);
