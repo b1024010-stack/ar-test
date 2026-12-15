@@ -18,6 +18,13 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="ジャッチュ">
 
+  <!-- 作ったキャラを3Dの模型に立たせるために使う three.js（model-viewer 4.0.0 と同じ 0.169） -->
+  <script type="importmap">
+    { "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
+    } }
+  </script>
   <script type="module"
     src="https://ajax.googleapis.com/ajax/libs/model-viewer/4.0.0/model-viewer.min.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Noto+Sans+JP:wght@700;900&family=Noto+Serif+JP:wght@700&family=Kosugi+Maru&display=swap" rel="stylesheet">
@@ -252,6 +259,8 @@
 <script src="lang.js"></script>
 <script src="designs.js"></script>
 <script src="store.js"></script>   <!-- 作ったキャラの保存場所（キャラを作る画面と同じ） -->
+<script src="avatar-style.js"></script>
+<script src="models.js"></script>    <!-- 作ったキャラの3Dモデルを組み立てる -->
 <script>
 /* ---------- 設定 ---------- */
 const PRESET1 = ["#ffffff","#1d4e89","#b22222","#2e7d32","#222222","#f2c14e"];
@@ -825,7 +834,55 @@ function renderRiders(){
     list.map(d => `<button class="rider ${d.id === S.rider ? "on" : ""}" data-r="${esc(d.id)}"><img src="${d.thumbnail}" alt=""><span>${esc(d.name)}</span></button>`).join("");
   $("editChara").hidden = $("delChara").hidden = !S.rider;
   if (S.rider) $("editChara").href = "chara.html?id=" + encodeURIComponent(S.rider);
+  showChara();
 }
+/* ---------- 選んだキャラを、3Dの模型の芝生に立たせる ----------
+   線路の内側の芝生のまん中に立って、走ってくる電車の方を向く。
+   model-viewer の中の three.js の場面に、キャラを直接置く（AR では表示されない） */
+const chara = { obj: null, id: null, busy: 0 };
+function mvScene(){ const k = Object.getOwnPropertySymbols(mv).find(x => x.description === "scene"); return k ? mv[k] : null; }
+async function showChara(){
+  const job = ++chara.busy;
+  if (!mv.loaded) await new Promise(r => mv.addEventListener("load", r, { once: true }));
+  const sc = mvScene(), root = sc && sc._model; if (!root) return;
+  const want = S.rider || null;
+  if (chara.obj && chara.id === want && chara.obj.parent === root) return;
+  if (chara.obj) { chara.obj.removeFromParent(); chara.obj = null; chara.id = null; }
+  const rec = want && window.DesignStore && DesignStore.get(want);
+  if (!rec || !window.modelsReady) { if (sc.queueRender) sc.queueRender(); return; }
+  try {
+    const MODELS = await window.modelsReady, model = MODELS[rec.baseModel]; if (!model) return;
+    await model.ensure(rec.state);
+    if (job !== chara.busy) return;                     // 待っているあいだに別のキャラが選ばれた
+    const r = model.build(rec.state);
+    const pet = model.kind === "pet";
+    // 大きさ：模型の家（高さ 0.08〜0.11）くらい。遠くからでも見えるように、実際の縮尺より大きくしている
+    r.updateMatrixWorld(true);
+    const box = { min: { y: Infinity }, max: { y: -Infinity } };
+    r.traverse(o => { if (o.isMesh && o.geometry) { o.geometry.computeBoundingBox(); const b = o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld); box.min.y = Math.min(box.min.y, b.min.y); box.max.y = Math.max(box.max.y, b.max.y); } });
+    const h = Math.max(0.01, box.max.y - box.min.y), sz = (pet ? 0.07 : 0.12) / h;
+    const g = root.getObjectByName("Mini_Grass");
+    let gy = -0.048;
+    if (g && g.geometry) { g.updateMatrixWorld(true); g.geometry.computeBoundingBox(); gy = g.geometry.boundingBox.clone().applyMatrix4(g.matrixWorld).max.y; }
+    r.scale.setScalar(sz);
+    r.position.set(0, gy - box.min.y * sz, 0.02);        // 芝生のまん中（少し手前）
+    r.name = "JatchuChara";
+    root.add(r); chara.obj = r; chara.id = want;
+    if (sc.queueRender) sc.queueRender();
+  } catch (e) { console.warn("キャラを模型に立たせられませんでした", e); }
+}
+// 走ってくる電車の方を、ゆっくり向く
+(function faceTram(){
+  requestAnimationFrame(faceTram);
+  const o = chara.obj; if (!o || !o.parent) return;
+  const tram = o.parent.getObjectByName("TramCarrier"); if (!tram) return;
+  tram.updateMatrixWorld(true); o.parent.updateMatrixWorld(true);
+  const p = tram.getWorldPosition(o.position.clone()); o.parent.worldToLocal(p);
+  const want = Math.atan2(p.x - o.position.x, p.z - o.position.z);
+  let d = want - o.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d));
+  o.rotation.y += d * 0.08;
+})();
+mv.addEventListener("load", () => { chara.obj = null; chara.id = null; showChara(); });   // 模型を読みこみなおしたとき
 $("riders").onclick = e => {
   const b = e.target.closest(".rider"); if (!b) return;
   S.rider = b.dataset.r || null; renderRiders(); update();
