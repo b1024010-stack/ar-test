@@ -5,7 +5,7 @@
 
    ■ ファイルを新しくしたら、下の VERSION の数字を1つ増やす
    ========================================================= */
-const VERSION = "jatchu-v42";
+const VERSION = "jatchu-v44";
 // 最初に取っておくもの（このサイトの中）
 const CORE = [
   "./", "index.html", "maker.html", "mine.html", "rail.html", "privacy.html", "terms.html", "gogo.png", "shapes.js?v=3", "robot.js?v=2",
@@ -42,13 +42,20 @@ self.addEventListener("fetch", (e) => {
     e.respondWith(caches.match(req).then((hit) => hit || fetch(req).then((res) => { put(req, res.clone()); return res; })));
     return;
   }
-  // このサイトのファイル：取っておいたものをすぐ使い、うしろで新しいものに取りかえる
+  // このサイトのプログラム（.js / .css）：新しいものを先に見に行く
+  //（古いプログラムと新しいページがまざると、「キャラを作る」などが読み込み中のまま止まることがあるため）
+  if (/\.(js|css|json)$/.test(url.pathname)) {
+    e.respondWith(fetch(req).then((res) => { put(req, res.clone()); return res; })
+      .catch(() => caches.match(req).then((r) => r || Response.error())));
+    return;
+  }
+  // このサイトの絵・3Dモデル：取っておいたものをすぐ使い、うしろで新しいものに取りかえる
   e.respondWith(caches.match(req).then((hit) => {
     const net = fetch(req).then((res) => { put(req, res.clone()); return res; }).catch(() => hit);
     return hit || net;
   }));
 });
 function put(req, res) {
-  if (!res || (res.status !== 200 && res.type !== "opaque")) return;
+  if (!res || res.status !== 200) return;              // 中身の分からない応答（opaque）は取っておかない
   caches.open(VERSION).then((c) => c.put(req, res)).catch(() => {});
 }

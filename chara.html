@@ -10,6 +10,14 @@
   <link rel="manifest" href="manifest.json">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <link rel="stylesheet" href="editor.css">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@900&family=Noto+Serif+JP:wght@700&family=Kosugi+Maru&display=swap" rel="stylesheet">  <!-- 電車の文字（作るの画面と同じ） -->
+  <style>
+    /* 電車のパネルのタブ（キャラのタブと同じ見た目。キャラのタブの動きとはまざらないよう、別の名前） */
+    .ttab-btn { flex: 1; padding: 10px 0; border: none; background: none; font-size: 14px; color: #6b7280; cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1.5px; font-weight: 500; font-family: inherit; }
+    .ttab-btn.active { color: #1E2430; border-bottom-color: #1E2430; }
+    .ttab-pane { display: none; } .ttab-pane.active { display: block; }
+    #tram-panel[hidden], .customize-panel[hidden] { display: none !important; }
+  </style>
   <script type="importmap">
     {
       "imports": {
@@ -58,6 +66,25 @@
       </div>
     </div>
 
+    <!-- ジャッチュ：電車を作るパネル（上の「🚋 電車」を押したときに出る。tram-editor.js） -->
+    <div class="customize-panel" id="tram-panel" hidden>
+      <div class="tab-bar">
+        <button type="button" class="ttab-btn active" data-ttab="color">色</button>
+        <button type="button" class="ttab-btn" data-ttab="pat">模様</button>
+        <button type="button" class="ttab-btn" data-ttab="text">文字</button>
+        <button type="button" class="ttab-btn" data-ttab="more">もっと</button>
+      </div>
+      <div class="tab-body">
+        <div class="ttab-pane active" data-tpane="color" id="tp-color"></div>
+        <div class="ttab-pane" data-tpane="pat" id="tp-pat"></div>
+        <div class="ttab-pane" data-tpane="text" id="tp-text"></div>
+        <div class="ttab-pane" data-tpane="more" id="tp-more">
+          <p class="tab-hint">絵をかく・ステッカー・写真・乗せるキャラは、「電車を作る」画面でつけられます。</p>
+          <button type="button" class="btn-primary" id="tp-more-save" style="width:100%;margin-top:10px">保存して、絵や写真を足す</button>
+        </div>
+      </div>
+    </div>
+
     <!-- 保存 -->
     <div class="save-section">
       <input id="work-name" type="text" placeholder="キャラの名前（例：いちごちゃん）" maxlength="30" class="name-input">
@@ -71,5 +98,7 @@
   <script src="avatar-style.js"></script>
   <script src="models.js"></script>
   <script src="editor.js"></script>
+  <script src="designs.js"></script>          <!-- 電車の保存場所（作る・走らせると同じ） -->
+  <script type="module" src="tram-editor.js"></script>   <!-- この画面で電車も作る -->
 </body>
 </html>

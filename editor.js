@@ -5,12 +5,27 @@ const showError = (msg) => {
   if (box) box.insertAdjacentHTML('beforeend', `<p class="load-error">${msg}</p>`);
 };
 
+// 読み込みに時間がかかっているときの案内（電波が弱い・古いデータが残っている など）
+function showSlow() {
+  const box = document.querySelector('.preview-container');
+  if (!box || document.getElementById('slowNote')) return;
+  box.insertAdjacentHTML('beforeend', `<div class="load-error" id="slowNote">読み込みに時間がかかっています。電波のよい所で、<button type="button" id="slowReload" style="font:inherit;font-weight:700;color:#991b1b;background:none;border:0;text-decoration:underline;padding:0">もう一度読み込む</button></div>`);
+  document.getElementById('slowReload').onclick = async () => {
+    try { if (window.caches) for (const k of await caches.keys()) await caches.delete(k); } catch (e) {}
+    location.reload();
+  };
+}
+function hideSlow() { const n = document.getElementById('slowNote'); if (n) n.remove(); }
+
 let THREE, OrbitControls, MODELS;
+const firstSlow = setTimeout(showSlow, 20000);
 try {
   THREE = await import('three');
   ({ OrbitControls } = await import('three/addons/controls/OrbitControls.js'));
   MODELS = await window.modelsReady;
+  clearTimeout(firstSlow);
 } catch (e) {
+  clearTimeout(firstSlow);
   console.error(e);
   showError('3D表示の読み込みに失敗しました。インターネット接続を確認してください。');
   return;
@@ -19,6 +34,7 @@ const ST = window.AvatarStyle;
 const canvas = document.getElementById('preview');
 
 let scene, camera, renderer, controls, currentGroup;
+let charaHidden = false;   // ジャッチュ：「電車」をえらんでいる間は、キャラをかくす
 let baseModel = 'man';
 let states = {}; // { man: state, woman: state }  (state の形は models.js の defaultState())
 const stateOf = (mk = baseModel) => (states[mk] ??= MODELS[mk].defaultState());
@@ -168,18 +184,21 @@ function flushRebuild() {
   const model = MODELS[mk];
   const st = stateOf(mk);
   const loadingTimer = setTimeout(() => preview.classList.add('is-loading'), 150);
+  // 20秒たっても読み込めないときは、止まったままにせず、やり直しを案内する
+  const slowTimer = setTimeout(() => { if (token === buildToken) showSlow(); }, 20000);
   lastBuild = model.ensure(st).then(() => {
     if (token !== buildToken) return; // 読み込み中に、さらに変更された
     if (currentGroup) { scene.remove(currentGroup); disposeGroup(currentGroup); }
     currentGroup = model.build(st);
     scene.add(currentGroup);
-    if (reframe) frameModel(currentGroup);
+    currentGroup.visible = !charaHidden;
+    if (reframe && !charaHidden) frameModel(currentGroup);
   }).catch((e) => {
     console.error(e);
     showError('パーツを読み込めませんでした。');
   }).finally(() => {
-    clearTimeout(loadingTimer);
-    if (token === buildToken) preview.classList.remove('is-loading');
+    clearTimeout(loadingTimer); clearTimeout(slowTimer);
+    if (token === buildToken) { preview.classList.remove('is-loading'); hideSlow(); }
   });
   return lastBuild;
 }
@@ -642,6 +661,7 @@ function renderModelSelector() {
   Object.entries(MODELS).forEach(([id, model]) => {
     const btn = el('button', 'model-chip' + (baseModel === id ? ' active' : ''), `${model.icon} ${model.label}`);
     btn.addEventListener('click', () => {
+      if (window.JatchuTram && JatchuTram.active) JatchuTram.exit();   // 電車からキャラにもどる
       baseModel = id;
       wrap.querySelectorAll('.model-chip').forEach((b) => b.classList.toggle('active', b === btn));
       rebuild({ reframe: true });
@@ -649,14 +669,22 @@ function renderModelSelector() {
     });
     wrap.appendChild(btn);
   });
+  // ジャッチュ：電車も、この画面で作れる（tram-editor.js）
+  const tram = el('button', 'model-chip tram-chip', '🚋 電車');
+  tram.addEventListener('click', () => {
+    wrap.querySelectorAll('.model-chip').forEach((b) => b.classList.toggle('active', b === tram));
+    if (window.JatchuTram) JatchuTram.enter();
+  });
+  wrap.insertBefore(tram, wrap.firstChild);
   const dice = el('button', 'model-chip random-chip', '🎲 おまかせ');
-  dice.addEventListener('click', randomize);
+  dice.addEventListener('click', () => (window.JatchuTram && JatchuTram.active ? JatchuTram.random() : randomize()));
   wrap.appendChild(dice);
 }
 
 // ---------------------------------------------------------------- 保存
 
 async function saveDesign() {
+  if (window.JatchuTram && JatchuTram.active) return JatchuTram.save();   // 電車を保存
   const name = nameInput.value.trim();
   if (!name) {
     nameInput.focus();
@@ -712,6 +740,7 @@ async function saveDesign() {
 
 // 作りかけを消して、はじめから作る
 function startNew() {
+  if (window.JatchuTram && JatchuTram.active) return JatchuTram.reset();
   if (!confirm('いまの作りかけを消して、新しく作りますか？')) return;
   DS.clearDraft();
   states = {};
@@ -731,6 +760,10 @@ setupTabs();
 document.getElementById('save-btn').addEventListener('click', saveDesign);
 document.getElementById('new-btn').addEventListener('click', startNew);
 initThree();
+// ジャッチュ：電車を作る部分（tram-editor.js）に、3Dの場面を渡す
+window.JatchuEditor = { THREE, scene, camera, controls, renderer, canvas, frameModel,
+  setCharaHidden(h) { charaHidden = h; if (currentGroup) currentGroup.visible = !h; if (!h && currentGroup) frameModel(currentGroup); } };
+dispatchEvent(new Event('jatchu-editor-ready'));
 renderModelSelector();
 rebuild({ reframe: true });
 renderActiveTab();
