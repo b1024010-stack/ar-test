@@ -131,7 +131,6 @@
 
 <script src="lang.js"></script>
 <script src="designs.js"></script>
-<script src="store.js"></script>   <!-- 作ったキャラ（窓に乗っている絵を出す） -->
 <script>
 /* =========================================================
    じぶんの電車：このスマホに保存した電車が流れてくる。スワイプで速さを変え、タップで「なおす・走らせる・けす」
@@ -150,13 +149,8 @@ function slotTram(i){
 }
 // ---- 電車をかく（車体の横の絵 ＋ 窓・屋根・車輪） ----
 function rr(g, x, y, w, h, r){ g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
-// 乗せたキャラの絵（キャラを作る画面で保存した小さい絵）
-const riderImgs = {};
-function riderImage(t){
-  const id = t && t.rider; if (!id || !window.DesignStore) return null;
-  if (!(id in riderImgs)){ const d = DesignStore.get(id); riderImgs[id] = null; if (d && d.thumbnail){ const im = new Image(); im.src = d.thumbnail; riderImgs[id] = im; } }
-  return riderImgs[id];
-}
+// 乗せるキャラの機能はやめたので、窓にキャラの絵は出さない
+function riderImage(){ return null; }
 function drawTram(g, t, x, base, w, wireY){
   const h = w * 0.212, y = base - h - w * 0.045;
   // パンタグラフ
