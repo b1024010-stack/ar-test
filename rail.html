@@ -587,6 +587,7 @@ const renderer = new THREE.WebGLRenderer({ canvas: glCanvas, alpha: true, antial
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.shadowMap.enabled = true;
+renderer.localClippingEnabled = true;   // 段ボール線路：線路のはしで電車を切る
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 400);
 scene.add(new THREE.HemisphereLight(0xffffff, 0x556070, 1.5));
@@ -780,6 +781,7 @@ function robotFit() {
 let tramModel = null;
 showRunMode(); loadPhoto(gogoPhoto).then(() => { showShapeUI(); buildShape(); });
 let trainReady = false;
+let tramLen = 13;                   // 電車の長さ [m]（モデルを読んだら測りなおす）
 new GLTFLoader().load('tram-hanamomen.glb?v=2', onModel);
 function onModel(gltf) {
   const m = gltf.scene;
@@ -799,6 +801,7 @@ function onModel(gltf) {
     else createImageBitmap(design.texture).then(withMark).catch((e) => console.warn(e));
   } else if (wraps[0] && wraps[0].map && wraps[0].map.image) withMark(wraps[0].map.image);
   tramModel = m; m.visible = runMode === 'tram';
+  { const bx = new THREE.Box3().setFromObject(m); tramLen = Math.max(4, bx.max.x - bx.min.x); }
   train.add(m);                     // モデルは実物大 [m]・X が車体の長さ・Y が上
   trainReady = true;
   if (sourceReady) enableStart();
@@ -1284,7 +1287,71 @@ function solve(lines) {
     }
     if (!best || score > best.score) best = { score, A, B, side, col, d, u, lat, hgt, qa, qb, lo, hi, mid: (lo + hi) / 2 };
   }
+  if (best && mini) best.ext = trackExtent(best);
   return best;
+}
+
+/* ---------- 段ボール線路：かいたレールが どこからどこまで続いているか ----------
+   レールの線にそって「細い黒い線」が見える所を集め、いちばん長く続くかたまりの両はしを、線路の はし とする。
+   はしが画面のふちに当たっているときは、線路は画面の外まで続いている（open） */
+function lineExtent(L) {
+  const nx = Math.cos(L.t), ny = Math.sin(L.t), Rm = Math.hypot(pw, ph) / 2;
+  const med = (v) => { const u = [...v].sort((p, q) => p - q); return u[u.length >> 1]; };
+  let in0 = null, in1 = null; const hits = [];
+  for (let s = -Rm; s <= Rm; s += 3) {
+    const [x0, y0] = linePt(L, s);
+    if (x0 < -pw / 2 + 2 || x0 > pw / 2 - 2 || y0 < -ph / 2 + 2 || y0 > ph / 2 - 2) continue;
+    if (in0 == null) in0 = s; in1 = s;
+    const at = (k) => {
+      const X = Math.round(x0 + nx * k + pw / 2), Y = Math.round(y0 + ny * k + ph / 2);
+      return (X < 0 || Y < 0 || X >= pw || Y >= ph) ? NaN : gray[Y * pw + X];
+    };
+    const L1 = [], R1 = [];
+    for (let k = 10; k <= 15; k++) { L1.push(at(-k)); R1.push(at(k)); }
+    if (L1.some(isNaN) || R1.some(isNaN)) continue;
+    const bl = med(L1), br = med(R1);
+    if (Math.abs(bl - br) > 25) continue;
+    const bg = (bl + br) / 2, thr = Math.max(10, 3 * med([...L1, ...R1].map((v) => Math.abs(v - bg))));
+    let dark = 0, mn = 1e9;
+    for (let k = -4; k <= 4; k++) { const v = at(k); if (v < bg - thr) dark++; if (v < mn) mn = v; }
+    if (dark >= 1 && dark <= 5 && bg - mn > thr) hits.push(s);
+  }
+  if (in0 == null || hits.length < 4) return null;
+  const gap = Math.max(24, (in1 - in0) * 0.12);
+  let best = null, cur = null;
+  for (const s of hits) {
+    if (cur && s - cur.b <= gap) { cur.b = s; cur.n++; } else { cur = { a: s, b: s, n: 1 }; }
+    if (!best || cur.n > best.n) best = cur;
+  }
+  return { a: best.a, b: best.b, openA: best.a - in0 < 20, openB: in1 - best.b < 20 };
+}
+const hUseOf = (b) => !b.side ? b.hgt : mini ? Math.min(0.8, Math.max(0.15, b.hgt)) : Math.min(1.7, Math.max(1.1, b.hgt));
+// 線路の はし を、地面の上で「測った所から線路ぞいに何m」かで返す（b.d の向きが +）
+function trackExtent(b) {
+  const f = focalPx() * pw / srcW, h = hUseOf(b);
+  const c = b.qa.clone().add(b.qb).multiplyScalar(h / 2);
+  const ground = (x, y) => { const r = new THREE.Vector3(x / f, y / f, 1), k = b.u.dot(r); return k < -1e-4 ? r.multiplyScalar(-h / k) : null; };
+  // 線ごとの はし。片方のレールが画面のふちまで続いて見えても（机のふちと重なったなど）、
+  // もう片方のレールで はし が見えていれば、そちらを使う
+  const los = [], his = [];
+  for (const L of [b.A, b.B]) {
+    const e = lineExtent(L); if (!e) continue;
+    const ga = ground(...linePt(L, e.a)), gb = ground(...linePt(L, e.b));
+    if (!ga || !gb) continue;
+    let p = { t: ga.sub(c).dot(b.d), open: e.openA }, q = { t: gb.sub(c).dot(b.d), open: e.openB };
+    if (p.t > q.t) [p, q] = [q, p];
+    los.push(p); his.push(q);
+  }
+  if (!los.length) return null;
+  const pickEnd = (arr, sgn) => {
+    const closed = arr.filter((v) => !v.open);
+    const use = closed.length ? closed : arr;
+    return { t: sgn * Math.max(...use.map((v) => sgn * v.t)), open: !closed.length };
+  };
+  const L0 = pickEnd(los, -1), H0 = pickEnd(his, 1);
+  const lo = L0.t, hi = H0.t, openLo = L0.open, openHi = H0.open;
+  if (!(hi > lo)) return null;
+  return { lo, hi, openLo, openHi };
 }
 
 /* ---------- 求めた姿勢を、なめらかにして3Dに反映 ----------
@@ -1298,14 +1365,15 @@ let viewChange = 0;                                           // 見方（正面
 function applyPose(b) {
   // 横から見ると、レールの間隔から求めた高さは傾きのわずかな誤差で大きく変わるので、
   // 手で持つ高さとしてありえる範囲（1.1〜1.7m）におさえて使う
-  const hUse = !b.side ? b.hgt : mini ? Math.min(0.8, Math.max(0.15, b.hgt)) : Math.min(1.7, Math.max(1.1, b.hgt));
+  const hUse = hUseOf(b);
   const c = b.qa.clone().add(b.qb).multiplyScalar(hUse / 2);    // 測った所の線路の中心（カメラ座標）
   // カメラ座標（x右,y下,z奥）→ three のカメラ座標（x右,y上,z手前）
   const T = (v) => new THREE.Vector3(v.x, -v.y, -v.z);
   const Q = camQuat();                                          // 今のカメラの向き（世界の中で）
   const X = T(b.d), Y = T(b.u);
   const Xw = X.clone().applyQuaternion(Q);
-  if (W.dir && W.dir.dot(Xw) < 0) { X.negate(); Xw.negate(); } // 線路の「前後」を前回とそろえる
+  let flip = false;
+  if (W.dir && W.dir.dot(Xw) < 0) { X.negate(); Xw.negate(); flip = true; } // 線路の「前後」を前回とそろえる
   const changed = W.pos && (W.side !== b.side || W.dir.dot(Xw) < 0.9);
   // 一瞬だけの誤検出で電車を最初からやり直さない（横から見たときに電車が出てこなかった原因）
   if (changed && ++viewChange < 10) return;
@@ -1328,6 +1396,19 @@ function applyPose(b) {
   W.dir = new THREE.Vector3(1, 0, 0).applyQuaternion(W.quat);
   W.side = b.side;
   anchor.visible = true;
+  if (mini) setMiniWindow(b.ext, flip, newView);
+}
+// 段ボール線路：電車が見える範囲（線路ぞいの lo〜hi、電車の座標）。はしが分からない側は null（切らない）
+function setMiniWindow(e, flip, reset) {
+  if (reset) mini.win = null;
+  if (!e) return;
+  let lo = e.lo / mini.s, hi = e.hi / mini.s, oLo = e.openLo, oHi = e.openHi;
+  if (flip) { [lo, hi] = [-hi, -lo]; [oLo, oHi] = [oHi, oLo]; }
+  if (hi - lo < 3) return;                                       // 短すぎるのは まちがい
+  const w = mini.win || (mini.win = { lo: oLo ? null : lo, hi: oHi ? null : hi });
+  const mix = (a, v, open) => open ? (a == null ? null : a) : a == null ? v : a + (v - a) * 0.2;
+  // 画面のふちで切れている側は、前に見えていた はし を覚えておく（スマホを少し動かしても消えないように）
+  w.lo = mix(w.lo, lo, oLo); w.hi = mix(w.hi, hi, oHi);
 }
 // 毎フレーム：カメラの向きをジャイロに合わせ、線路は世界に置いたまま
 const ONE = new THREE.Vector3(1, 1, 1);
@@ -1346,7 +1427,7 @@ let flat = null;
 const _flatScale = new THREE.Vector3();
 function setMini(on) {
   if (!on) { mini = null; STOP_AT = 14; APPROACH_FROM = 90; SIDE_RANGE = 60; return; }
-  mini = { gauge: MINI_GAUGE, s: MINI_GAUGE / RAIL_SPACING };
+  mini = { gauge: MINI_GAUGE, s: MINI_GAUGE / RAIL_SPACING, win: null };
   // 段ボールの上で見やすい動き（電車の大きさの単位で：止まる所・現れる所）
   STOP_AT = 6; APPROACH_FROM = 30; SIDE_RANGE = 16;
   Object.assign(sun.shadow.camera, { left: -12 * mini.s, right: 12 * mini.s, top: 12 * mini.s, bottom: -12 * mini.s, near: 0.01, far: 120 * mini.s });
@@ -1396,7 +1477,7 @@ function placeFlat(e) {
   t0 = simMs; manual = null; vel = 0; $('msg2').textContent = '';
   if (window.jatchuCount) jatchuCount('平らな所 → 置いた ' + flat.kind);
 }
-function resetPose() { anchor.visible = false; W.pos = W.quat = W.dir = null; W.side = null; }
+function resetPose() { anchor.visible = false; W.pos = W.quat = W.dir = null; W.side = null; if (mini) mini.win = null; }
 
 /* ---------- 電車の動き ----------
    正面：奥から近づいて手前で止まり、また奥へ戻る
@@ -1407,6 +1488,7 @@ function trainPos(now) {
   if (runMode === 'gogo') return lampPos(now).x;
   if (runMode === 'robot') return robotPos(now).x;
   const t = ((simMs - t0) / 1000) % 26;
+  if (mini) return miniPos(t);
   const ease = (u) => 0.5 - 0.5 * Math.cos(Math.PI * Math.min(1, Math.max(0, u)));
   const inn = (u) => 1 - (1 - u) * (1 - u), out = (u) => u * u;     // 減速しながら止まる／加速して出ていく
   if (W.side) {
@@ -1418,6 +1500,43 @@ function trainPos(now) {
   if (t < 16) return STOP_AT;
   return STOP_AT + (APPROACH_FROM - STOP_AT) * ease((t - 16) / 10);
 }
+
+// 段ボール線路：線路の はし から出てきて、まん中で止まり、反対の はし へ消えていく
+function miniPath() {
+  const w = mini.win || {}, half = tramLen * (flat ? 1 : tramSize) / 2 + 1;
+  const lo = w.lo ?? (W.side ? -SIDE_RANGE : 1), hi = w.hi ?? (W.side ? SIDE_RANGE : APPROACH_FROM);
+  const stop = w.lo != null && w.hi != null ? (lo + hi) / 2 : Math.min(hi, Math.max(lo, W.side ? 0 : STOP_AT));
+  // 横から：左（lo）から右（hi）へ。正面：奥（hi）から手前（lo）へ
+  return W.side ? { from: lo - half, stop, to: hi + half } : { from: hi + half, stop, to: lo - half };
+}
+function miniPos(t) {
+  const P = miniPath(), inn = (u) => 1 - (1 - u) * (1 - u), out = (u) => u * u;
+  if (t < 10) return P.from + (P.stop - P.from) * inn(Math.min(1, t / 10));
+  if (t < 16) return P.stop;
+  return P.stop + (P.to - P.stop) * out(Math.min(1, (t - 16) / 10));
+}
+// 段ボール線路：線路の lo〜hi の外にある部分は描かない（はしから出てきて、はしで消える）
+const clipLo = new THREE.Plane(), clipHi = new THREE.Plane(), clipList = [];
+const _cp = new THREE.Vector3(), _cn = new THREE.Vector3();
+function updateClip() {
+  clipList.length = 0;
+  const w = mini && mini.win;
+  if (w && anchor.visible) {
+    anchor.updateMatrixWorld(true);
+    _cn.set(1, 0, 0).transformDirection(anchor.matrixWorld);
+    if (w.lo != null) { _cp.set(w.lo, 0, 0).applyMatrix4(anchor.matrixWorld); clipLo.setFromNormalAndCoplanarPoint(_cn, _cp); clipList.push(clipLo); }
+    if (w.hi != null) { _cp.set(w.hi, 0, 0).applyMatrix4(anchor.matrixWorld); clipHi.setFromNormalAndCoplanarPoint(_cn.clone().negate(), _cp); clipList.push(clipHi); }
+  }
+  const want = clipList.length ? clipList : null;
+  if (updateClip.on === !!want && !want) return;   // 切らないときは、毎回さわらない
+  updateClip.on = !!want;
+  train.traverse((o) => {
+    if (!o.material) return;
+    for (const mt of (Array.isArray(o.material) ? o.material : [o.material])) { mt.clippingPlanes = want; mt.clipShadows = true; }
+  });
+}
+// 電車がいま線路の範囲（見える所）にいるか
+const inMiniWin = (x) => { const w = mini && mini.win; return !w || ((w.lo == null || x > w.lo - 2) && (w.hi == null || x < w.hi + 2)); };
 
 /* ---------- 電車が来るまで あと何秒か（自動で走っているときだけ） ---------- */
 function showEta(now, hide) {
@@ -1486,6 +1605,7 @@ function loop(now) {
   updateView();
   const fdt = Math.min(0.1, (now - (loop.last || now)) / 1000); loop.last = now;
   updateGogo(now, fdt * speedK); updateRobot(now, fdt * speedK);
+  updateClip();
   renderer.render(scene, camera);
   if (phase === 'find' && !debug) drawGuide(found);
   updateNameTag();
@@ -1567,7 +1687,7 @@ $('aroundBtn').href = 'maker.html?ar=1' + (design ? '&id=' + encodeURIComponent(
 $('aroundBtn').addEventListener('click', () => { if (window.jatchuCount) jatchuCount('床・机 → まわりから見る'); });
 function updateNameTag() {
   const el = $('nameTag');
-  if (phase !== 'run' || !anchor.visible || !trainReady || runMode === 'gogo') { el.hidden = true; return; }
+  if (phase !== 'run' || !anchor.visible || !trainReady || runMode === 'gogo' || !inMiniWin(train.position.x)) { el.hidden = true; return; }
   const v = new THREE.Vector3(train.position.x, runMode === 'robot' ? 7.8 : 4.4, 0).applyMatrix4(anchor.matrixWorld).project(camera);
   if (v.z > 1 || Math.abs(v.x) > 1 || v.y > 1 || v.y < -0.4) { el.hidden = true; return; }
   const r = glCanvas.getBoundingClientRect();
@@ -1663,7 +1783,7 @@ function drawDebug(lines, b, edges) {
    はじいて離すと、少しのあいだ惰性で走る。「▶ 自動で走らせる」で元にもどる */
 let manual = null, vel = 0, lastT = performance.now(), hintDone = false, hintT0 = null;   // hintT0：電車が初めて出た時刻
 let drag = null;                                   // { id, x, y, moved }
-const RANGE = () => (W.side ? [-SIDE_RANGE, SIDE_RANGE] : [2, APPROACH_FROM + 30]);
+const RANGE = () => { if (mini) { const P = miniPath(); return [Math.min(P.from, P.to), Math.max(P.from, P.to)]; } return W.side ? [-SIDE_RANGE, SIDE_RANGE] : [2, APPROACH_FROM + 30]; };
 function trainPosNow(now){
   const dt = Math.min(0.1, (now - lastT) / 1000); lastT = now;
   if (manual == null) return trainPos(now);
