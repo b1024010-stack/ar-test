@@ -197,7 +197,7 @@
   .card .gogoSet { background: rgba(30,36,48,.06); }
   .where { width: min(460px, 100%); }
   .where .lbl { text-align: left; font-size: 15px; font-weight: 900; margin: 2px 4px 8px; }
-  .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .tiles { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
   .tile { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 92px; border: 3px solid transparent; border-radius: 22px;
     background: var(--panel); color: var(--ink); font-size: 34px; cursor: pointer; box-shadow: 0 4px 14px rgba(20,30,50,.12); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
   .tile span { font-size: 15px; font-weight: 900; }
@@ -367,6 +367,7 @@
       <div class="tiles" id="whereSel">
         <button class="tile on" data-where="rail">🛤<span data-i18n="rl.w.rail">せんろ</span></button>
         <button class="tile" data-where="flat">🪑<span data-i18n="rl.w.flat">つくえ・床</span></button>
+        <button class="tile" data-where="mini">🛤<span data-i18n="rl.w.mini">段ボール線路</span></button>
       </div>
     </div>
     <div id="startNote" hidden></div>
@@ -436,13 +437,18 @@ import { createRobot } from './robot.js?v=2';
    設定
    ========================================================= */
 const RAIL_SPACING = 1.372 + 0.065;  // レールの中心どうしの間隔 [m]（函館市電の軌間 1372mm ＋ レール頭の幅）
+/* 段ボールの線路モード：机の上の、手でかいた小さな線路を見つけて走らせる。
+   線路のはば（2本の線の中心どうし）を gauge [m] として高さを求め、世界を gauge/1.437 に小さくする。
+   はばがずれても、電車と線路の見た目の大きさの比はそろう（カメラの高さの見積もりが変わるだけ） */
+let mini = null;
+const MINI_GAUGE = Math.min(0.3, Math.max(0.03, (+new URLSearchParams(location.search).get('gauge') || 10) / 100));
 const PROC_W = 480;                  // 画像処理の横幅 [px]
-const STOP_AT = 14;                  // 電車が止まる位置（カメラの足元から線路ぞいに何m先か）
-const APPROACH_FROM = 90;            // 電車が現れる位置 [m]
+let STOP_AT = 14;                  // 電車が止まる位置（カメラの足元から線路ぞいに何m先か）
+let APPROACH_FROM = 90;            // 電車が現れる位置 [m]
 const H_MIN = 0.6, H_MAX = 2.6;      // ありえるカメラの高さ [m]（これ以外のレールの組は捨てる）
 const H_MIN_LIVE = 1.0, H_MAX_LIVE = 1.9;  // カメラで使うとき（手で持った高さ）。隣の線路のレールやホームの縁と組んだ「まちがいの組」を外す
 const REAL_DATA = false;             // 本物の運行情報につないだら true（今は仮の時刻表なので、接近の警告は出さない）
-const SIDE_RANGE = 60;               // 横から見たとき、電車が現れる・去っていく距離 [m]
+let SIDE_RANGE = 60;               // 横から見たとき、電車が現れる・去っていく距離 [m]
 
 // ことばの切りかえ（lang.js）：日本語の文をそのまま鍵にして、訳があれば訳を使う
 const T = (s, v) => (window.JL ? JL.t(s, v) : s);
@@ -497,7 +503,7 @@ $('tName').textContent = tramName;
   if (c) document.documentElement.style.setProperty('--main', c);
 }
 // どこで走らせる？（せんろ / つくえ・床）
-let where = store0('jatchu_where') === 'flat' ? 'flat' : 'rail';
+let where = ['flat', 'mini'].includes(store0('jatchu_where')) ? store0('jatchu_where') : 'rail';
 function showWhere() { document.querySelectorAll('#whereSel .tile').forEach((b) => b.classList.toggle('on', b.dataset.where === where)); }
 $('whereSel').addEventListener('click', (e) => { const b = e.target.closest('.tile'); if (!b) return; where = b.dataset.where; try { localStorage.setItem('jatchu_where', where); } catch {} showWhere(); });
 showWhere();
@@ -904,7 +910,7 @@ function trackLineDist() {
   return Math.abs((-W.pos.x) * (dz / L) - (-W.pos.z) * (dx / L));
 }
 function updateDanger(now) {
-  const camNear = !flat && W.pos && now - lastFound < 500 && trackLineDist() < (danger.on ? DG.camOff : DG.cam);
+  const camNear = !flat && !mini && W.pos && now - lastFound < 500 && trackLineDist() < (danger.on ? DG.camOff : DG.cam);
   const gpsNear = !!(geo && near && !near.far && geo.acc <= DG.acc && near.dist < DG.gps);
   // テスト用： ?fakedist=1 で「地図の線路まで1m」として、暗くなるかを安全な場所で試せる
   const fakeNear = params.has('fakedist') && +params.get('fakedist') < DG.gps;
@@ -937,7 +943,7 @@ function onMotion(e) {
 }
 function updateWalk(now) {
   if (!useSensor) return false;
-  if (flat) { walk.on = false; return false; }   // 床・机モードでは、歩きの判定はしない（線路の近くで暗くする機能は残す）
+  if (flat || mini) { walk.on = false; return false; }   // 床・机モードでは、歩きの判定はしない（線路の近くで暗くする機能は残す）
   let sd = 0;
   if (walk.buf.length > 10) {
     const m = walk.buf.reduce((s, v) => s + v[1], 0) / walk.buf.length;
@@ -1244,9 +1250,12 @@ function solve(lines) {
     const q = (x, y) => { const r = new THREE.Vector3(x / f, y / f, 1), k = u.dot(r); return k < -1e-4 ? r.multiplyScalar(-1 / k) : null; };
     const qa = q(...pa), qb = q(...pb); if (!qa || !qb) continue;
     const sep = Math.abs(qa.clone().sub(qb).dot(lat));
-    const hgt = RAIL_SPACING / sep;              // レール間隔 1.437m になるカメラの高さ
-    if (hgt < H_MIN || hgt > H_MAX) continue;
-    if (sensorUp && !side && !pick && (hgt < H_MIN_LIVE || hgt > H_MAX_LIVE)) continue;
+    const hgt = (mini ? mini.gauge : RAIL_SPACING) / sep;   // レール間隔から求めたカメラの高さ
+    if (mini) { if (hgt < 0.06 || hgt > 1.6) continue; }    // 段ボール：机の上 6cm〜1.6m
+    else {
+      if (hgt < H_MIN || hgt > H_MAX) continue;
+      if (sensorUp && !side && !pick && (hgt < H_MIN_LIVE || hgt > H_MAX_LIVE)) continue;
+    }
     // レールらしくない線（白線・ノイズ）は使わない。片方が少し弱くても、2本合わせて十分ならよい
     if (!pick && (Math.min(A.rail, B.rail) < 0.12 || A.rail + B.rail < 0.5)) continue;
     // ほかの線（縁石・白線・もう1組のレール）も同じ向きにそろっているか。斜めのひび割れどうしの組を外す
@@ -1262,7 +1271,7 @@ function solve(lines) {
       if (err > 50 && !pick) continue;
       score -= Math.max(0, err - 25) * 8;
     }
-    score -= Math.abs(hgt - 1.4) * (side ? 150 : sensorUp ? 200 : 60);   // 手で持った高さらしいものを優先（横からは高さの誤差が出やすい）
+    score -= Math.abs(hgt - (mini ? 0.4 : 1.4)) * (mini ? 300 : side ? 150 : sensorUp ? 200 : 60);   // 手で持った高さらしいものを優先（横からは高さの誤差が出やすい）
     score -= par * 12;                           // 地面の上でより平行な組を優先
     const lo = Math.min(ma, mb), hi = Math.max(ma, mb);
     if (pick) {                                  // タップで選んだレールに近い組を最優先
@@ -1289,7 +1298,7 @@ let viewChange = 0;                                           // 見方（正面
 function applyPose(b) {
   // 横から見ると、レールの間隔から求めた高さは傾きのわずかな誤差で大きく変わるので、
   // 手で持つ高さとしてありえる範囲（1.1〜1.7m）におさえて使う
-  const hUse = b.side ? Math.min(1.7, Math.max(1.1, b.hgt)) : b.hgt;
+  const hUse = !b.side ? b.hgt : mini ? Math.min(0.8, Math.max(0.15, b.hgt)) : Math.min(1.7, Math.max(1.1, b.hgt));
   const c = b.qa.clone().add(b.qb).multiplyScalar(hUse / 2);    // 測った所の線路の中心（カメラ座標）
   // カメラ座標（x右,y下,z奥）→ three のカメラ座標（x右,y上,z手前）
   const T = (v) => new THREE.Vector3(v.x, -v.y, -v.z);
@@ -1325,7 +1334,7 @@ const ONE = new THREE.Vector3(1, 1, 1);
 function updateView() {
   camera.quaternion.copy(camQuat());
   camera.updateMatrixWorld(true);
-  if (W.pos) { anchor.matrix.compose(W.pos, W.quat, flat ? _flatScale.setScalar(flat.s) : ONE); anchor.matrixWorldNeedsUpdate = true; }
+  if (W.pos) { anchor.matrix.compose(W.pos, W.quat, flat ? _flatScale.setScalar(flat.s) : mini ? _flatScale.setScalar(mini.s) : ONE); anchor.matrixWorldNeedsUpdate = true; }
 }
 /* ---------- 平らな所（床・机）で走らせる ----------
    線路がなくても、床や机をタップした所に、小さな電車を置いて走らせる。
@@ -1335,6 +1344,14 @@ const FLAT = { floor: { h: 1.3, s: 1 / 15, lo: 0.7, hi: 1.9 }, desk: { h: 0.45, 
 let flatRay = null;                                 // 置いたときにタップした向き（高さを変えたら、同じ向きの上で置きなおす）
 let flat = null;
 const _flatScale = new THREE.Vector3();
+function setMini(on) {
+  if (!on) { mini = null; STOP_AT = 14; APPROACH_FROM = 90; SIDE_RANGE = 60; return; }
+  mini = { gauge: MINI_GAUGE, s: MINI_GAUGE / RAIL_SPACING };
+  // 段ボールの上で見やすい動き（電車の大きさの単位で：止まる所・現れる所）
+  STOP_AT = 6; APPROACH_FROM = 30; SIDE_RANGE = 16;
+  Object.assign(sun.shadow.camera, { left: -12 * mini.s, right: 12 * mini.s, top: 12 * mini.s, bottom: -12 * mini.s, near: 0.01, far: 120 * mini.s });
+  sun.shadow.camera.updateProjectionMatrix();
+}
 function setFlat(kind) {
   flat = { kind, ...FLAT[kind] };
   const saved = +store.get('jatchu_flat_h_' + kind);                       // 前に合わせた高さを使う
@@ -1522,7 +1539,7 @@ function drawGuide(found) {
   anchor.updateMatrixWorld(true);
   const P = (x, z) => { const v = new THREE.Vector3(x, 0, z).applyMatrix4(anchor.matrixWorld).project(camera);
     return v.z > 1 || v.z < -1 ? null : [(v.x + 1) / 2 * ov.width, (1 - v.y) / 2 * ov.height]; };
-  const [x0, x1] = W.side ? [-16, 16] : [1.5, 40], N = 48, half = RAIL_SPACING / 2;
+  const [x0, x1] = W.side ? [-SIDE_RANGE / 3.75, SIDE_RANGE / 3.75] : mini ? [1, STOP_AT * 2] : [1.5, 40], N = 48, half = RAIL_SPACING / 2;
   const rails = [-half, half].map((z) => { const pts = []; for (let i = 0; i <= N; i++) { const q = P(x0 + (x1 - x0) * i / N, z); if (q) pts.push(q); } return pts; });
   if (rails[0].length > 1 && rails[1].length > 1) {             // レールの間をうすい黄色でぬる
     octx.fillStyle = 'rgba(255,210,60,.18)'; octx.beginPath();
@@ -1721,7 +1738,8 @@ function setSource(el, w, h) {
 }
 async function startCamera(mode) {
   enableSensors(); useSensor = true;
-  if (mode === 'flat') setFlat(store.get('jatchu_flat_kind') === 'floor' ? 'floor' : 'desk'); else flat = null;   // はじめは「机」。前にえらんだ方を覚えておく      // カメラが動かずに選びなおしたときも、えらんだ方で始める
+  if (mode === 'flat') setFlat(store.get('jatchu_flat_kind') === 'floor' ? 'floor' : 'desk'); else flat = null;
+  setMini(mode === 'mini');   // はじめは「机」。前にえらんだ方を覚えておく      // カメラが動かずに選びなおしたときも、えらんだ方で始める
   startGeo();                                    // 線路の中に入っていないかを見守るため、床・机モードでも使う
   $('camBtn').disabled = true; $('camBtn').textContent = T('起動中…');
   try {
@@ -1753,7 +1771,7 @@ function startFile(file) {
 // 安全のやくそく：ぜんぶ✓したら始められる（カメラで始めるたびに出す）
 let pledgeMode = 'rail';
 function openPledge(mode) {
-  pledgeMode = mode === 'flat' ? 'flat' : 'rail';
+  pledgeMode = mode === 'flat' || mode === 'mini' ? mode : 'rail';
   document.querySelectorAll('.plc').forEach((c) => (c.checked = false));
   $('plOk').disabled = true; $('pledge').hidden = false;
 }
@@ -1772,6 +1790,7 @@ if (params.get('img')) {
   const im = new Image(); im.crossOrigin = 'anonymous';
   im.onload = () => { stage.appendChild(im); video.hidden = true; useSensor = false; debug = !params.has('flat') && params.has('debug');
     if (params.has('flat')) { setFlat(params.get('flat') === 'desk' ? 'desk' : 'floor'); $('flatBar').hidden = false; }   // ?flat=1 で平らな所モードを試す
+    if (params.has('mini')) setMini(true);   // ?mini=1 で段ボールの線路モードを試す
     setSource(im, im.naturalWidth, im.naturalHeight); };   // ?flat=1 で平らな所モードを試す
   im.src = params.get('img');
 }
