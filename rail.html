@@ -1691,7 +1691,7 @@ function loop(now) {
   }
   $('place').hidden = !!flat;                     // 床・机モードでは、場所の表示はいらない
   if (!flat) $('place').textContent = placeText(realMin);
-  showEta(now, walking || realSoon || phase !== 'run');
+  showEta(now, walking || realSoon || phase !== 'run' || !!mini);   // 段ボール線路では、来るまでの秒数は出さない
 
   if (++fc >= 15) { fps = fc * 1000 / (now - ft); fc = 0; ft = now; }
   if (debug) drawDebug(lines, b, edges);
